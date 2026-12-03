@@ -121,6 +121,13 @@ export default async function MonitorDashboardPage() {
   const geminiDown =
     geminiStatus?.lastErrorAt != null &&
     (geminiStatus?.lastOkAt == null || geminiStatus.lastErrorAt > geminiStatus.lastOkAt);
+  // 访客归属标签配色（lib/visits.ts 按运营商 / ASN / 苹果专用代理清单自动推测）
+  const badgeToneClass: Record<string, string> = {
+    relay: "bg-sky-100 text-sky-700 dark:bg-sky-950 dark:text-sky-300",
+    vpn: "bg-violet-100 text-violet-700 dark:bg-violet-950 dark:text-violet-300",
+    datacenter: "bg-rose-100 text-rose-700 dark:bg-rose-950 dark:text-rose-300",
+    residential: "bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300",
+  };
 
   return (
     <div className="min-h-screen bg-slate-50 dark:bg-slate-950 py-10 px-6 transition-colors">
@@ -227,9 +234,15 @@ export default async function MonitorDashboardPage() {
                 ) : (
                   <ul className="flex flex-wrap gap-2">
                     {day.entries.map((e) => (
-                      <li key={e.ip} className="px-2.5 py-1 rounded-lg bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-xs">
+                      <li key={e.ip} className="px-2.5 py-1.5 rounded-lg bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-xs">
                         <span className="font-mono font-bold text-slate-800 dark:text-slate-200">{e.ip}</span>
                         <span className="ml-2 text-slate-500 dark:text-slate-400">{e.label}</span>
+                        {e.badge && (
+                          <span className={`ml-2 inline-block px-1.5 py-px rounded-full text-[10px] font-medium align-middle ${badgeToneClass[e.badgeTone ?? ""] ?? ""}`}>
+                            {e.badge}
+                          </span>
+                        )}
+                        {e.note && <div className="mt-0.5 text-[11px] leading-snug text-slate-400 dark:text-slate-500">{e.note}</div>}
                       </li>
                     ))}
                   </ul>
@@ -237,7 +250,7 @@ export default async function MonitorDashboardPage() {
               </div>
             ))}
           </div>
-          <p className="mt-3 text-xs text-slate-400">记录始于本功能上线时刻；位置来自 IP 定位（ipwho.is），城市级精度因运营商而异，VPN / 代理会显示出口所在地。</p>
+          <p className="mt-3 text-xs text-slate-400">记录始于本功能上线时刻；位置来自 IP 定位（ipwho.is），城市级精度因运营商而异，VPN / 代理会显示出口所在地。归属标签按运营商 / ASN 与苹果公开的专用代理出口清单自动推测，只能说明网络归属、不能证明访问者本人身份。</p>
         </section>
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
