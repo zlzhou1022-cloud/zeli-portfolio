@@ -135,8 +135,8 @@ const trips: Trip[] = [
     ]
   },
   {
-    id: "kawagoe-oct-2026",
-    date: "2026-10-19",
+    id: "kawagoe-oct-2025",
+    date: "2025-10-19",
     title: "川越祭之夜：山车、灯笼与狐面舞者",
     cover: getImageUrl("kawagoe2026Oct/p02.jpg"),
     photos: [
