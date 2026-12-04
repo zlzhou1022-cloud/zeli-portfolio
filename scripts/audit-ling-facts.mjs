@@ -72,5 +72,16 @@ for (const lang of ["cn", "jp", "en"]) {
 }
 console.log(`[FACT AUDIT] caption chars (3 locales, all trips): ${captionChars}`);
 
+// 5) 首页 prefNames 覆盖全部县 × 三语（2026-12-05 事故防回归：新县相册上线时 prefNames 漏补，
+//    首页「正在看」直接显示裸键 Home.travel.prefNames.<id>）
+const prefSrc = read("lib/prefectures.ts");
+const prefIds = [...prefSrc.matchAll(/^\s+\["([a-z]+)",/gm)].map((m) => m[1]);
+ok("prefectures master has 47 ids", prefIds.length === 47, `${prefIds.length} ids`);
+for (const lang of ["cn", "jp", "en"]) {
+  const pn = msgs[lang].Home?.travel?.prefNames || {};
+  const missing = prefIds.filter((id) => !pn[id]);
+  ok(`prefNames covers all prefectures (${lang})`, missing.length === 0, missing.length ? `缺: ${missing.join(", ")}` : "47/47");
+}
+
 console.log(failures === 0 ? "[FACT AUDIT] ALL OK" : `[FACT AUDIT] ${failures} FAILURE(S)`);
 process.exit(failures === 0 ? 0 : 1);
