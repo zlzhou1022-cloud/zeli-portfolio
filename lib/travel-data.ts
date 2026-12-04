@@ -205,7 +205,7 @@ const trips: Trip[] = [
       { src: getImageUrl("chubu2025Mar/p02.jpg"), desc: "矢场猪排的灯笼", prefecture: "aichi", place: { cn: "爱知县名古屋市", jp: "愛知県名古屋市", en: "Nagoya, Aichi" } },
       { src: getImageUrl("chubu2025Mar/p03.jpg"), desc: "花枝后的名古屋城", prefecture: "aichi", place: { cn: "爱知县名古屋市", jp: "愛知県名古屋市", en: "Nagoya, Aichi" } },
       { src: getImageUrl("chubu2025Mar/p04.jpg"), desc: "鳗鱼饭三吃", prefecture: "aichi", place: { cn: "爱知县名古屋市", jp: "愛知県名古屋市", en: "Nagoya, Aichi" } },
-      { src: getImageUrl("chubu2025Mar/p05.jpg"), desc: "大内山牛乳", prefecture: "mie", place: { cn: "三重县", jp: "三重県", en: "Mie" } },
+      { src: getImageUrl("chubu2025Mar/p05.jpg"), desc: "大内山牛乳", prefecture: "mie", place: { cn: "安浓服务区", jp: "安濃サービスエリア", en: "Anno Service Area" } },
       { src: getImageUrl("chubu2025Mar/p06.jpg"), desc: "伊势神宫的锦鲤", prefecture: "mie", place: { cn: "三重县伊势市", jp: "三重県伊勢市", en: "Ise, Mie" } },
       { src: getImageUrl("chubu2025Mar/p07.jpg"), desc: "林间的叠石", prefecture: "mie", place: { cn: "三重县伊势市", jp: "三重県伊勢市", en: "Ise, Mie" } },
       { src: getImageUrl("chubu2025Mar/p08.jpg"), desc: "伊势龙虾", prefecture: "mie", place: { cn: "三重县伊势市", jp: "三重県伊勢市", en: "Ise, Mie" } },
