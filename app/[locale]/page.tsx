@@ -3,7 +3,6 @@ import { useLocale, useTranslations } from "next-intl";
 import { TextReveal } from "@/components/text-reveal";
 import { HomeTravel, type HomePhoto } from "@/components/home-travel";
 import { HomeInvite } from "@/components/home-invite";
-import HomeFooter from "@/components/home-footer";
 import { getAllTrips } from "@/lib/travel-data";
 
 export default function Home() {
@@ -165,9 +164,6 @@ export default function Home() {
         <HomeInvite />
       </div>
 
-      <div className="mt-14">
-        <HomeFooter />
-      </div>
     </div>
   );
 }
