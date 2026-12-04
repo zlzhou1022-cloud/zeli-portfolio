@@ -158,6 +158,10 @@
     "kyushu-travel-planner": {
       "title": "Personal Travel Planner Web App (Kyushu Edition)",
       "description": "A utility tool designed specifically for personal travel. It supports dynamic itinerary adjustments and real-time expense tracking, solving the hassle of budget management and bill splitting during trips."
+    },
+    "buzhi-words": {
+      "title": "Buzhi Words",
+      "description": "A vocabulary app that teaches through AI conversation: pick a word, chat with the AI teacher, and get a personal word card, with reviews scheduled along the forgetting curve. Includes CET, TOEFL, IELTS and JLPT wordbooks."
     }
   },
   "GuestbookPage": {

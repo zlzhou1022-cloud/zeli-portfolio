@@ -158,6 +158,10 @@
     "kyushu-travel-planner": {
       "title": "个人旅游计划用网页App（九州版）",
       "description": "一个专门为个人旅行设计的辅助工具，支持动态调整行程细节并实时记录旅行开销，解决旅途中繁琐的账目管理问题。"
+    },
+    "buzhi-words": {
+      "title": "布知背单词",
+      "description": "一款用 AI 对话背单词的应用：挑一个词和 AI 老师聊着学，自动生成专属单词卡，再按遗忘曲线安排复习，内置四六级、托福、雅思与 JLPT 等词书。"
     }
   },
   "GuestbookPage": {
