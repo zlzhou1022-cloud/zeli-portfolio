@@ -96,9 +96,9 @@ ok("knowledge cn facts name 周泽立", knowledge.includes("周泽立"));
 //     小字行（nameAlt）= 其余两语种、顺序写死；英文名只作「Zeli Zhou」（姓/名首字母大写），
 //     本区禁止全大写装饰形「ZHOU ZELI」。
 const NAME_PLATE = {
-  cn: { main: "周泽立", alt: "周澤立 · Zeli Zhou" },
-  jp: { main: "周澤立", alt: "Zeli Zhou · 周泽立" },
-  en: { main: "Zeli Zhou", alt: "周澤立 · 周泽立" },
+  cn: { main: "周泽立", alt: "周澤　立 · Zeli Zhou" },
+  jp: { main: "周澤　立", alt: "Zeli Zhou · 周泽立" },
+  en: { main: "Zeli Zhou", alt: "周澤　立 · 周泽立" },
 };
 for (const lang of ["cn", "jp", "en"]) {
   const p = msgs[lang].ProfilePage || {};
