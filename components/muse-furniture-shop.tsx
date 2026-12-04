@@ -221,9 +221,6 @@ export function MuseFurnitureShop() {
                         </button>
                       ))}
                     </div>
-                    {disp > art && (
-                      <p className="text-xs text-stone-400">{tf("artPending", { level: disp, art })}</p>
-                    )}
                   </div>
                 )}
               </div>

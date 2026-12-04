@@ -993,7 +993,6 @@
     "levelLabel": "Lv.{level} · {name}",
     "notOwned": "Not in the room yet",
     "displayLabel": "Now showing",
-    "artPending": "The Lv.{level} look is still in the works — the room is showing the Lv.{art} art for now.",
     "boughtLine": "Done! Head back to the room to see her new furniture.",
     "upgradedLine": "Upgrade complete! Check the new look in the room.",
     "notEnough": "Not enough stars yet — play some games or come back for tomorrow's check-in."

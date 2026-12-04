@@ -97,12 +97,13 @@ export function MuseCollection() {
         {FURNITURE_SLOTS.map((fid) => {
           const def = FURNITURE[fid];
           const lv = effectiveLevel(save, fid);
-          const thumb = furnitureLayers(def, 1)?.alone[0];
           return (
             <div key={fid} className="space-y-2">
               <p className="text-sm font-medium text-stone-700 dark:text-stone-200">{tr(`furnitureNames.${fid}`)}</p>
               <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
                 {Array.from({ length: MAX_LEVEL }, (_, i) => i + 1).map((l) => {
+                  // 每格用该等级自己的图（点亮格实图、未点亮格同图涂黑剪影）
+                  const thumb = furnitureLayers(def, l)?.alone[0];
                   const label = tc("levelLabel", { level: l, name: tf(`levelNames.${l}`) });
                   if (l <= lv) {
                     return (
