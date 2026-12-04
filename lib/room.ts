@@ -469,7 +469,7 @@ export interface FurnitureDef {
   place: { cx: number; bottom: number; h: number };
   /** 她互动时的图层组合（同一画布坐标，见 muse-room 资产规范）——这是 Lv1 的图 */
   layers?: { alone: string[]; withHer: string[] };
-  /** 高等级外观的图层（按等级键；二期补图时只往这里加数据，渲染走 furnitureLayers） */
+  /** 高等级外观的图层（按等级键；渲染走 furnitureLayers。二期 Lv2–4 已入册 2026-12-05） */
   layersByLevel?: Partial<Record<number, { alone: string[]; withHer: string[] }>>;
   /** 走到哪个点开始互动（场景百分比坐标：x 中心、feet 落地线） */
   anchor: { x: number; feet: number };
@@ -490,6 +490,11 @@ export const FURNITURE: Record<FurnitureId, FurnitureDef> = {
       alone: [`${R}/rug-solo.webp`],
       withHer: [`${R}/rug-solo.webp`, `${R}/rug-char.webp`],
     },
+    layersByLevel: {
+      2: { alone: [`${R}/rug-solo-lv2.webp`], withHer: [`${R}/rug-solo-lv2.webp`, `${R}/rug-char.webp`] },
+      3: { alone: [`${R}/rug-solo-lv3.webp`], withHer: [`${R}/rug-solo-lv3.webp`, `${R}/rug-char.webp`] },
+      4: { alone: [`${R}/rug-solo-lv4.webp`], withHer: [`${R}/rug-solo-lv4.webp`, `${R}/rug-char.webp`] },
+    },
     anchor: { x: 64.5, feet: 97.9 },
   },
   bookshelf: {
@@ -504,6 +509,11 @@ export const FURNITURE: Record<FurnitureId, FurnitureDef> = {
     layers: {
       alone: [`${R}/shelf-back.webp`],
       withHer: [`${R}/shelf-back.webp`, `${R}/shelf-char.webp`],
+    },
+    layersByLevel: {
+      2: { alone: [`${R}/shelf-back-lv2.webp`], withHer: [`${R}/shelf-back-lv2.webp`, `${R}/shelf-char.webp`] },
+      3: { alone: [`${R}/shelf-back-lv3.webp`], withHer: [`${R}/shelf-back-lv3.webp`, `${R}/shelf-char.webp`] },
+      4: { alone: [`${R}/shelf-back-lv4.webp`], withHer: [`${R}/shelf-back-lv4.webp`, `${R}/shelf-char.webp`] },
     },
     anchor: { x: 22.7, feet: 77.2 },
   },
@@ -520,6 +530,14 @@ export const FURNITURE: Record<FurnitureId, FurnitureDef> = {
       alone: [`${R}/desk-alone.webp`],
       withHer: [`${R}/desk-char.webp`, `${R}/desk-front.webp`],
     },
+    // 书桌互动时的人物层（含桌面）按资产架构跨等级/时装共用 desk-char，随等级变的
+    // 是前景层（围板/桌腿/杯子）：desk-front-lvN 由该等级 alone 图经 Lv1 前景
+    // alpha 掩码提取（掩码对 Lv1 alone 的还原与原 desk-front 逐像素一致）。
+    layersByLevel: {
+      2: { alone: [`${R}/desk-alone-lv2.webp`], withHer: [`${R}/desk-char.webp`, `${R}/desk-front-lv2.webp`] },
+      3: { alone: [`${R}/desk-alone-lv3.webp`], withHer: [`${R}/desk-char.webp`, `${R}/desk-front-lv3.webp`] },
+      4: { alone: [`${R}/desk-alone-lv4.webp`], withHer: [`${R}/desk-char.webp`, `${R}/desk-front-lv4.webp`] },
+    },
     anchor: { x: 43.8, feet: 81.7 },
   },
   plant: {
@@ -532,6 +550,11 @@ export const FURNITURE: Record<FurnitureId, FurnitureDef> = {
     intimacyXp: 0,
     place: { cx: 66.5, bottom: 77, h: 29 },
     layers: { alone: [`${R}/plant.webp`], withHer: [`${R}/plant.webp`] },
+    layersByLevel: {
+      2: { alone: [`${R}/plant-lv2.webp`], withHer: [`${R}/plant-lv2.webp`] },
+      3: { alone: [`${R}/plant-lv3.webp`], withHer: [`${R}/plant-lv3.webp`] },
+      4: { alone: [`${R}/plant-lv4.webp`], withHer: [`${R}/plant-lv4.webp`] },
+    },
     anchor: { x: 66.5, feet: 76.5 },
   },
 };
@@ -542,15 +565,16 @@ export const FURNITURE_ORDER: FurnitureId[] = ["rug", "bookshelf", "desk"];
 export const FURNITURE_SLOTS: FurnitureId[] = ["rug", "plant", "bookshelf", "desk"];
 
 /**
- * 美术回落（数据驱动）：每个槽位声明「已有图的等级」。二期补图时只改这里
- * 与 layersByLevel，逻辑不动。渲染等级 = 不高于展示等级的最高有图等级；
- * 等级/价格/图鉴点亮永远按真实等级走，不受回落影响。
+ * 美术回落（数据驱动）：每个槽位声明「已有图的等级」。Lv1–4 四级图已全部
+ * 入册（2026-12-05 二期），渲染等级恒等于展示等级；回落机制保留，供未来
+ * 新增等级/槽位在图未就位时先行上线。渲染等级 = 不高于展示等级的最高有图
+ * 等级；等级/价格/图鉴点亮永远按真实等级走，不受回落影响。
  */
 export const FURNITURE_ART_LEVELS: Record<FurnitureId, number[]> = {
-  rug: [1],
-  plant: [1],
-  bookshelf: [1],
-  desk: [1],
+  rug: [1, 2, 3, 4],
+  plant: [1, 2, 3, 4],
+  bookshelf: [1, 2, 3, 4],
+  desk: [1, 2, 3, 4],
 };
 
 export function artLevelFor(save: RoomSave, id: FurnitureId): number {

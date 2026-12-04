@@ -993,7 +993,6 @@
     "levelLabel": "Lv.{level} · {name}",
     "notOwned": "まだ小屋に置いていない",
     "displayLabel": "表示中",
-    "artPending": "Lv.{level} の見た目は製作中です。部屋では Lv.{art} の絵で代用しています。",
     "boughtLine": "買えたよ。小屋に戻って新しい家具を見てみてね。",
     "upgradedLine": "アップグレード完了！小屋で新しい見た目をチェックしてね。",
     "notEnough": "星が足りないよ。ゲームで遊ぶか、明日のチェックインで貯めよう。"

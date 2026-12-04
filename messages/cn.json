@@ -993,7 +993,6 @@
     "levelLabel": "Lv.{level} · {name}",
     "notOwned": "还没摆进小屋",
     "displayLabel": "现在展示",
-    "artPending": "Lv.{level} 的样子还在制作中，屋里先用 Lv.{art} 的图顶着。",
     "boughtLine": "买好啦，回小屋看看她的新家具吧。",
     "upgradedLine": "升级完成！回小屋看看新样子。",
     "notEnough": "星星还不够，先去玩小游戏或明天签到攒一攒。"
