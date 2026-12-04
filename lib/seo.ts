@@ -11,7 +11,7 @@ export const OG_IMAGE = "/muse-pet/present.webp";
 
 const SITE_NAME: Record<string, string> = {
   cn: "周泽立 Zeli Zhou",
-  jp: "周澤立 Zeli Zhou",
+  jp: "周　澤立 Zeli Zhou",
   en: "Zeli Zhou",
 };
 

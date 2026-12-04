@@ -147,7 +147,7 @@
       "thesis_title": "深層学習を用いた単眼カメラによる距離予測モデル"
     },
     "credentials": "東京大学 修士 · Salesforce 認定 ×8 · AWS 認定 ×1",
-    "nameMain": "周澤　立",
+    "nameMain": "周　澤立",
     "nameAlt": "Zeli Zhou · 周泽立"
   },
   "LabPage": {
@@ -1096,12 +1096,12 @@
     }
   },
   "Metadata": {
-    "title": "周澤立 Zeli Zhou | 個人サイト",
-    "description": "周澤立（Zeli Zhou）の個人サイト：金融領域のデータサイエンスと生成AI（RAG / LLM Agent）の実践、エンジニア経歴、日本旅行の記録とミニゲーム。",
+    "title": "周　澤立 Zeli Zhou | 個人サイト",
+    "description": "周　澤立（Zeli Zhou）の個人サイト：金融領域のデータサイエンスと生成AI（RAG / LLM Agent）の実践、エンジニア経歴、日本旅行の記録とミニゲーム。",
     "pages": {
       "profileTitle": "プロフィール",
-      "profileDesc": "周澤立のプロフィール：ソフトウェアエンジニア／データサイエンスの経歴、学歴と資格の一覧。",
-      "tripDesc": "{title}――周澤立の日本旅行アルバム、全{count}枚の写真。"
+      "profileDesc": "周　澤立のプロフィール：ソフトウェアエンジニア／データサイエンスの経歴、学歴と資格の一覧。",
+      "tripDesc": "{title}――周　澤立の日本旅行アルバム、全{count}枚の写真。"
     }
   }
 }
