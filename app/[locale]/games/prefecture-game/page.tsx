@@ -1,6 +1,14 @@
 import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
+import { getTranslations } from "next-intl/server";
+import { pageMetadata } from "@/lib/seo";
 import { PrefectureGame } from "@/components/prefecture-game";
+
+export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
+  const { locale } = await params;
+  const t = await getTranslations({ locale, namespace: "PrefectureGame" });
+  return pageMetadata({ locale, path: "/games/prefecture-game", title: t("pageTitle"), description: t("pageDesc") });
+}
 
 export default function PrefectureGamePage() {
   const t = useTranslations("PrefectureGame");

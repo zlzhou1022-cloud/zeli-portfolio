@@ -1,3 +1,11 @@
+import type { Metadata } from "next";
+
+// 内部测试页：不进搜索引擎（2026-12-05 补）
+export const metadata: Metadata = {
+  title: "测试页",
+  robots: { index: false, follow: false },
+};
+
 export default function TestBackgroundPage() {
   return (
     <div className="min-h-screen">

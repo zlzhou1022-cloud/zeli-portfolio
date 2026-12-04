@@ -1,6 +1,14 @@
 import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
+import { getTranslations } from "next-intl/server";
+import { pageMetadata } from "@/lib/seo";
 import { MuseFurnitureShop } from "@/components/muse-furniture-shop";
+
+export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
+  const { locale } = await params;
+  const t = await getTranslations({ locale, namespace: "Furniture" });
+  return pageMetadata({ locale, path: "/games/room/furniture", title: t("pageTitle"), description: t("pageDesc") });
+}
 
 // 小屋家具城（小屋玩法内的家具页，一期页面拆分 2026-12-05）：购买/逐件升级/
 // 外观切换/装修基金领取从小屋场景页拆出，统一收口到这里。

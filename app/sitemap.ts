@@ -15,8 +15,11 @@ export default function sitemap(): MetadataRoute.Sitemap {
     ...getAllTrips().map((t) => `/travels/${t.id}`),
     "/games",
     "/games/room",
+    "/games/room/furniture",
     "/games/garden",
     "/games/prefecture-game",
+    "/wardrobe",
+    "/collection",
   ];
   const now = new Date();
   return paths.flatMap((path) =>

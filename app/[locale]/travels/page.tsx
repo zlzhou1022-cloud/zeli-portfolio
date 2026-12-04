@@ -2,6 +2,14 @@ import Link from "next/link";
 import Image from "next/image";
 import { getAllTrips } from "@/lib/travel-data";
 import { useTranslations } from "next-intl";
+import { getTranslations } from "next-intl/server";
+import { pageMetadata } from "@/lib/seo";
+
+export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
+  const { locale } = await params;
+  const t = await getTranslations({ locale, namespace: "TravelsPage" });
+  return pageMetadata({ locale, path: "/travels", title: t("title"), description: t("subtitle") });
+}
 
 export default function TravelsPage() {
   const trips = getAllTrips();

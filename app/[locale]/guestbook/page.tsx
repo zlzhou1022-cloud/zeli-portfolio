@@ -2,6 +2,7 @@ import { supabase } from "@/lib/supabase";
 import { revalidatePath } from "next/cache";
 import Link from "next/link";
 import { getTranslations, getLocale } from "next-intl/server";
+import { pageMetadata } from "@/lib/seo";
 import { GuestbookClient } from "./guestbook-client";
 import { RateLimitToast } from "@/components/rate-limit-toast";
 // 💡 1. 引入必要的方法和限流工具
@@ -22,6 +23,12 @@ const apiLimit = new Ratelimit({
   redis,
   limiter: Ratelimit.slidingWindow(3, "1 m"),
 });
+
+export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
+  const { locale } = await params;
+  const t = await getTranslations({ locale, namespace: "GuestbookPage" });
+  return pageMetadata({ locale, path: "/guestbook", title: t("title"), description: t("subtitle") });
+}
 
 export default async function GuestbookPage({ searchParams }: { searchParams: Promise<{ p?: string }> }) {
   const { p } = await searchParams;

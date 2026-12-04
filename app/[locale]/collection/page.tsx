@@ -1,6 +1,14 @@
 import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
+import { getTranslations } from "next-intl/server";
+import { pageMetadata } from "@/lib/seo";
 import { MuseCollection } from "@/components/muse-collection";
+
+export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
+  const { locale } = await params;
+  const t = await getTranslations({ locale, namespace: "Collection" });
+  return pageMetadata({ locale, path: "/collection", title: t("pageTitle"), description: t("pageDesc") });
+}
 
 // 收藏图鉴（合并图鉴，一期页面拆分 2026-12-05）：家具 16 格 + 服装 6 格，
 // 点亮规则与解锁文案都由 lib/room.ts / lib/outfit.ts 的数据现场生成。

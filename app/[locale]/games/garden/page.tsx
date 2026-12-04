@@ -1,6 +1,14 @@
 import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
+import { getTranslations } from "next-intl/server";
+import { pageMetadata } from "@/lib/seo";
 import { MuseGarden } from "@/components/muse-garden";
+
+export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
+  const { locale } = await params;
+  const t = await getTranslations({ locale, namespace: "Garden" });
+  return pageMetadata({ locale, path: "/games/garden", title: t("pageTitle"), description: t("pageDesc") });
+}
 
 // 室内花园（小屋二期）：从小屋角落的花架点进来。状态存访客浏览器
 // localStorage（lib/garden.ts），星星与小屋共用钱包。

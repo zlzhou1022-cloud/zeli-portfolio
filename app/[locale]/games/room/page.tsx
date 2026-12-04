@@ -1,6 +1,14 @@
 import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
+import { getTranslations } from "next-intl/server";
+import { pageMetadata } from "@/lib/seo";
 import { MuseRoom } from "@/components/muse-room";
+
+export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
+  const { locale } = await params;
+  const t = await getTranslations({ locale, namespace: "Room" });
+  return pageMetadata({ locale, path: "/games/room", title: t("pageTitle"), description: t("pageDesc") });
+}
 
 // 慕斯的小屋（站长 2026-11-15 定版 B+D+E 合流一期）：养成页。
 // 状态存访客浏览器 localStorage（lib/room.ts），无后端；她穿访客当前套装。
