@@ -171,6 +171,30 @@ const trips: Trip[] = [
       { src: getImageUrl("chugoku2025Jul/p16.jpg"), desc: "晒太阳的乌龟", prefecture: "okayama", place: { cn: "冈山县冈山市", jp: "岡山県岡山市", en: "Okayama, Okayama" } },
     ]
   },
+  {
+    id: "hokuriku-may-2025",
+    date: "2025-05-06",
+    title: "北陆之行",
+    cover: getImageUrl("hokuriku2025May/p14.jpg"),
+    photos: [
+      { src: getImageUrl("hokuriku2025May/p01.jpg"), desc: "越前大佛五重塔", prefecture: "fukui", place: { cn: "福井县胜山市", jp: "福井県勝山市", en: "Katsuyama, Fukui" } },
+      { src: getImageUrl("hokuriku2025May/p02.jpg"), desc: "大佛殿小佛", prefecture: "fukui", place: { cn: "福井县胜山市", jp: "福井県勝山市", en: "Katsuyama, Fukui" } },
+      { src: getImageUrl("hokuriku2025May/p03.jpg"), desc: "胜山城与雪山", prefecture: "fukui", place: { cn: "福井县胜山市", jp: "福井県勝山市", en: "Katsuyama, Fukui" } },
+      { src: getImageUrl("hokuriku2025May/p04.jpg"), desc: "窗框里的清大寺", prefecture: "fukui", place: { cn: "福井县胜山市", jp: "福井県勝山市", en: "Katsuyama, Fukui" } },
+      { src: getImageUrl("hokuriku2025May/p05.jpg"), desc: "白川乡水车", prefecture: "gifu", place: { cn: "岐阜县白川村", jp: "岐阜県白川村", en: "Shirakawa, Gifu" } },
+      { src: getImageUrl("hokuriku2025May/p06.jpg"), desc: "玻璃窗上的夕阳", prefecture: "gifu", place: { cn: "岐阜县白川村", jp: "岐阜県白川村", en: "Shirakawa, Gifu" } },
+      { src: getImageUrl("hokuriku2025May/p07.jpg"), desc: "经田屋米店门帘", prefecture: "ishikawa", place: { cn: "石川县金泽市", jp: "石川県金沢市", en: "Kanazawa, Ishikawa" } },
+      { src: getImageUrl("hokuriku2025May/p08.jpg"), desc: "金箔鸡蛋冰淇淋", prefecture: "ishikawa", place: { cn: "石川县金泽市", jp: "石川県金沢市", en: "Kanazawa, Ishikawa" } },
+      { src: getImageUrl("hokuriku2025May/p09.jpg"), desc: "蒲公英绒球", prefecture: "ishikawa", place: { cn: "石川县金泽市", jp: "石川県金沢市", en: "Kanazawa, Ishikawa" } },
+      { src: getImageUrl("hokuriku2025May/p10.jpg"), desc: "兼六园内桥亭", prefecture: "ishikawa", place: { cn: "石川县金泽市", jp: "石川県金沢市", en: "Kanazawa, Ishikawa" } },
+      { src: getImageUrl("hokuriku2025May/p11.jpg"), desc: "尾山神社神门", prefecture: "ishikawa", place: { cn: "石川县金泽市", jp: "石川県金沢市", en: "Kanazawa, Ishikawa" } },
+      { src: getImageUrl("hokuriku2025May/p12.jpg"), desc: "护城河边的绿树", prefecture: "toyama", place: { cn: "富山县高冈市", jp: "富山県高岡市", en: "Takaoka, Toyama" } },
+      { src: getImageUrl("hokuriku2025May/p13.jpg"), desc: "女岩与立山连峰", prefecture: "toyama", place: { cn: "富山县高冈市", jp: "富山県高岡市", en: "Takaoka, Toyama" } },
+      { src: getImageUrl("hokuriku2025May/p14.jpg"), desc: "雨晴海岸的电车", prefecture: "toyama", place: { cn: "富山县高冈市", jp: "富山県高岡市", en: "Takaoka, Toyama" } },
+      { src: getImageUrl("hokuriku2025May/p15.jpg"), desc: "云雾中的立山连峰", prefecture: "toyama", place: { cn: "富山县", jp: "富山県", en: "Toyama" } },
+      { src: getImageUrl("hokuriku2025May/p16.jpg"), desc: "富山站附近的寿司", prefecture: "toyama", place: { cn: "富山县富山市", jp: "富山県富山市", en: "Toyama, Toyama" } },
+    ]
+  },
 ];
 
 export const getAllTrips = () => {
