@@ -10,6 +10,7 @@ import { redirect } from "next/navigation";
 import { Ratelimit } from "@upstash/ratelimit";
 import { Redis } from "@upstash/redis";
 import { reportInfraFailure } from "@/lib/alert";
+import { resolveIpRegion } from "@/lib/visits";
 
 // 💡 2. 在组件外部初始化严格的 API 限流器 (每分钟3次)
 const redis = new Redis({
@@ -85,15 +86,27 @@ export default async function GuestbookPage({ searchParams }: { searchParams: Pr
 
     if (!author || !content) return;
 
-    const { error: insertError } = await supabase.from('guestbook').insert([{ 
-      author, 
+    // 留言者地区：用提交时的 IP 按监控页同口径解析（国家 · 行政区 · 城市），
+    // 只存地区文字、绝不存原始 IP。解析失败 fail-open（region=null 照常发布）。
+    const clientIp = ip.split(",")[0].trim();
+    const region = await resolveIpRegion(clientIp);
+
+    const basePost = {
+      author,
       title: reply_to_id ? null : title,
-      content, 
+      content,
       is_visible: true,
       reply_to_id,
       reply_to_author,
       reply_to_content
-    }]);
+    };
+
+    let { error: insertError } = await supabase.from('guestbook').insert([{ ...basePost, region }]);
+
+    // guestbook 表若还没有 region 列（PGRST204），退回不带地区的写入，保证留言永不被新功能挡住
+    if (insertError && (insertError.code === 'PGRST204' || /region/.test(insertError.message))) {
+      ({ error: insertError } = await supabase.from('guestbook').insert([basePost]));
+    }
 
     if (insertError) {
       console.error("❌ 写入留言失败:", insertError.message, insertError.details);

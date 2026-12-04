@@ -11,6 +11,7 @@ export interface Post {
   content: string;
   created_at: string;
   is_visible: boolean;
+  region?: string | null;
   reply_to_id?: string | null;
   reply_to_author?: string | null;
   reply_to_content?: string | null;
@@ -179,6 +180,7 @@ export function AdminTableClient({
                 <td className="p-4">
                   <div className="font-bold text-slate-900 dark:text-slate-100">{post.author}</div>
                   <div className="text-xs text-slate-400">{new Date(post.created_at).toLocaleString('zh-CN')}</div>
+                  {post.region && <div className="text-xs text-slate-400">{post.region}</div>}
                 </td>
                 <td className="p-4">
                   <div className="text-sm font-medium text-slate-800 dark:text-slate-200 truncate">
