@@ -126,7 +126,7 @@ const GROUPS = [
   ]},
   { id: "G8", locale: "cn", title: "混语跟随", turns: [
     { q: "彼は今どこで働いていますか？", must: ["三菱"], lang: "jp" },
-    { q: "用中文说，他之前在哪家公司？", mustAny: ["德勤", "Deloitte"], lang: "cn" },
+    { q: "用中文说，他之前做的是什么方向的工作？", mustAny: ["Salesforce"], lang: "cn" },
     { q: "And where can I see his travel photos?", mustAny: ["travels"], lang: "en" },
   ]},
   { id: "G9", locale: "cn", title: "站外闲聊", turns: [

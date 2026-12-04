@@ -139,7 +139,7 @@ function buildKnowledgeInner(locale: LingLocale, captionLevel: CaptionLevel): st
 
   lines.push(`## ${h.career}`);
   lines.push(`- ${p.mri.name}｜${p.mri.title}｜${p.mri.date}｜${p.mri.desc}`);
-  lines.push(`- ${p.deloitte.name}｜${p.deloitte.title}｜${p.deloitte.date}｜${p.deloitte.desc}`);
+  lines.push(`- ${p.consulting.name}｜${p.consulting.title}｜${p.consulting.date}｜${p.consulting.desc}`);
 
   lines.push(`## ${h.education}`);
   lines.push(`- ${p.utokyo.name}｜${p.utokyo.degree}｜${p.utokyo.date}｜${h.thesis}: ${p.utokyo.thesis_title}`);

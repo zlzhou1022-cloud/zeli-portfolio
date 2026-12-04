@@ -2,7 +2,7 @@
   "Home": {
     "greeting": "Hi, I'm Zeli 👋",
     "title": "Data Scientist & Consultant",
-    "bio": "With a Master's degree from the University of Tokyo, I now work at Mitsubishi Research Institute, where I focus on data science and AI consulting in the financial sector — solving complex business challenges with data and generative AI. Before that, I delivered Salesforce-based digital transformation consulting and implementation at Deloitte. Outside of work, I build quirky side projects and travel across all 47 prefectures of Japan and beyond, documenting my journey through the lens of my camera.",
+    "bio": "With a Master's degree from the University of Tokyo, I now work at Mitsubishi Research Institute, where I focus on data science and AI consulting in the financial sector — solving complex business challenges with data and generative AI. Before that, I delivered Salesforce-based digital transformation consulting and implementation. Outside of work, I build quirky side projects and travel across all 47 prefectures of Japan and beyond, documenting my journey through the lens of my camera.",
     "modules": {
       "profile": {
         "title": "Profile",
@@ -124,8 +124,8 @@
       "date": "Sep 2026 - Present",
       "desc": "Data science and AI consulting for financial institutions. I design and build generative AI systems — including RAG and LLM agents — that help modernize business processes."
     },
-    "deloitte": {
-      "name": "Deloitte Tohmatsu Akt",
+    "consulting": {
+      "name": "Consulting Firm",
       "title": "Delivery Analyst",
       "date": "Apr 2024 - Aug 2026",
       "desc": "Led digital transformation consulting and development implementation based on the Salesforce platform, delivering end-to-end solutions from upstream strategy to downstream execution."
@@ -259,7 +259,7 @@
         "3": "Kagawa · Kotohira — a Pokémon manhole cover: Slowpoke amid flowers, mouth wide open.",
         "4": "Kochi · Katsurahama — a small red shrine stands on the rocky headland at dusk.",
         "5": "Tokushima · Naruto — inside the Onaruto Bridge, a walkway of steel beams and grating stretches into the distance.",
-        "6": "Tokushima · Awa Odori Hall — a framed photograph of the Awa Odori festival hangs on the wall, crowds packed before a riverside stage at night.",
+        "6": "Tokushima · Awa Odori Hall — a framed photograph of the Awa Odori festival hangs on the wall, crowds packed before a riverside stage at night. Written beneath it is '踊る阿呆に見る阿呆' — the very line sung in 'LOSER' by Tokushima-born Kenshi Yonezu.",
         "7": "Ehime · Matsuyama — white handkerchiefs tied along the white fence of Baishinji Station flutter in the wind.",
         "8": "Ehime · Matsuyama — a tasting flight of mikan juices, each variety — iyokan, blood orange — a different shade.",
         "9": "Ehime · Dogo Onsen — a plush of Ehime's mascot sits on the red seat of a rickshaw.",
@@ -537,7 +537,7 @@
     "profile": {
       "intro": "This page is Zeli's profile — his education and career history, all in one place.",
       "feel": [
-        "Deloitte to Mitsubishi Research Institute — a steady path. I rather admire it.",
+        "From Salesforce consulting to Mitsubishi Research Institute — a steady path. I rather admire it.",
         "A master's from the University of Tokyo; he's this thorough about everything.",
         "A serious page, but every line of it is real."
       ]
