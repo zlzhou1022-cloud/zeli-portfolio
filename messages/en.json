@@ -536,8 +536,18 @@
       "intro": "You made it! This is Zeli's personal homepage — I'm Mousse, his little agent. Happy to show you around.",
       "guide": [
         "The cards above lead to his profile, the lab, the travel albums, and the games corner; the guestbook card is down there too.",
-        "Not sure where to start? Try the travel albums — the snow festivals and Morioka noodles are worth it.",
         "Tap me and choose “Ask Mousse” to ask me directly; I'll help you find any page."
+      ],
+      "albumTips": [
+        "Not sure where to start? Try the Tohoku album — February snow festivals and Morioka's cold noodles.",
+        "The Kyushu album has the Jigoku hot springs, Sakurajima, and a road of light.",
+        "Shikoku's album: Kotohira-gu shrine, the sand painting, and Dogo Onsen — a slow, lovely one.",
+        "The Fukushima album quietly documents the memorial museum and the disaster remains. It stays with you.",
+        "The autumn collection gathers fall colours from Lake Ashi, Showa Memorial Park, and Hitachi Seaside Park.",
+        "The Kawagoe Festival album is all night scenes: floats, lanterns, and fox-mask dancers.",
+        "The Chugoku album runs from Lake Shinji's rabbits to Izumo Taisha and the Tottori sand dunes.",
+        "Hokuriku has the Echizen Great Buddha, Shirakawa-go's thatched roofs, and the train along the Amaharashi Coast.",
+        "Chubu's album: Nagoya Castle, Ise Jingu, and Shirahige Shrine's torii standing in Lake Biwa."
       ]
     },
     "profile": {

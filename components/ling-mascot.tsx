@@ -344,8 +344,17 @@ export function LingMascot() {
 
   const buildPool = (info: PageInfo): string[] | null => {
     switch (info.kind) {
-      case "home":
-        return (tg.raw("home.guide") as string[]) ?? [];
+      case "home": {
+        const guide = [...((tg.raw("home.guide") as string[]) ?? [])];
+        const tips = tg.raw("home.albumTips") as string[];
+        if (Array.isArray(tips) && tips.length > 0) {
+          // 相册推荐句按 JST 日期种子轮换：同一天全站同一句，隔天换下一句，
+          // 不随刷新乱跳（原先写死在 guide 里的东北那句已移入此池）
+          const day = Math.floor((Date.now() + 9 * 3600_000) / 86400_000);
+          guide.splice(1, 0, tips[day % tips.length]);
+        }
+        return guide;
+      }
       case "games":
         return (tg.raw("games.guide") as string[]) ?? [];
       case "room":
