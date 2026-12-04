@@ -52,7 +52,10 @@ const NAVIGATION: Record<LingLocale, string> = {
 - 小游戏专区 /<locale>/games
 - 看图猜县 /<locale>/games/prefecture-game
 - 慕斯的小屋 /<locale>/games/room
-- 慕斯的花园 /<locale>/games/garden`,
+- 小屋家具城 /<locale>/games/room/furniture
+- 慕斯的花园 /<locale>/games/garden
+- 慕斯的衣橱 /<locale>/wardrobe
+- 收藏图鉴 /<locale>/collection`,
   jp: `## ナビゲーション（サイト内リンクのパス。<locale> は返信言語に対応する cn/jp/en）
 - ホーム /<locale>
 - プロフィール（経歴） /<locale>/profile
@@ -63,7 +66,10 @@ const NAVIGATION: Record<LingLocale, string> = {
 - ミニゲーム /<locale>/games
 - 写真で県当てクイズ /<locale>/games/prefecture-game
 - ムースのお部屋 /<locale>/games/room
-- ムースのガーデン /<locale>/games/garden`,
+- お部屋家具タウン /<locale>/games/room/furniture
+- ムースのガーデン /<locale>/games/garden
+- ムースのクローゼット /<locale>/wardrobe
+- コレクション図鑑 /<locale>/collection`,
   en: `## Navigation (internal link paths; <locale> is cn/jp/en matching your reply language)
 - Home /<locale>
 - Profile (resume) /<locale>/profile
@@ -74,7 +80,10 @@ const NAVIGATION: Record<LingLocale, string> = {
 - Games /<locale>/games
 - Prefecture Quiz /<locale>/games/prefecture-game
 - Mousse's Room /<locale>/games/room
-- Mousse's Garden /<locale>/games/garden`,
+- Furniture Town /<locale>/games/room/furniture
+- Mousse's Garden /<locale>/games/garden
+- Mousse's Closet /<locale>/wardrobe
+- Collection /<locale>/collection`,
 };
 
 const BOUNDARIES: Record<LingLocale, string> = {

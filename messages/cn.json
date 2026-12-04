@@ -607,6 +607,9 @@
   },
   "Wardrobe": {
     "title": "慕斯的时装库",
+    "pageTitle": "慕斯的衣橱",
+    "pageDesc": "慕斯的全部服装都在这一页。完成站里的小成就解锁新衣服，喜欢哪套点一下就能换上——换好之后，她在全站都会穿着你选的这套。",
+    "backHome": "返回首页",
     "hint": "完成小成就就能解锁新衣服，点已解锁的服装就能换上。",
     "wear": "换上",
     "wearing": "穿着中",
@@ -629,11 +632,11 @@
       "gardener": "在室内花园累计收获 6 朵花"
     },
     "unlockLines": {
-      "sport": "新时装解锁啦！是运动装——点我打开气泡里的「换装」就能穿上！",
-      "school": "新时装解锁啦！是学生制服——点我打开气泡里的「换装」就能穿上！",
-      "hakama": "新时装解锁啦！是和风袴装——点我打开气泡里的「换装」就能穿上！",
-      "travel": "新时装解锁啦！是旅行装——点我打开气泡里的「换装」就能穿上！",
-      "gardener": "新时装解锁啦！是园丁装——亲手种的花开满 6 朵的纪念！点我打开气泡里的「换装」就能穿上！"
+      "sport": "新时装解锁啦！是运动装——去衣橱就能换上！",
+      "school": "新时装解锁啦！是学生制服——去衣橱就能换上！",
+      "hakama": "新时装解锁啦！是和风袴装——去衣橱就能换上！",
+      "travel": "新时装解锁啦！是旅行装——去衣橱就能换上！",
+      "gardener": "新时装解锁啦！是园丁装——亲手种的花开满 6 朵的纪念！去衣橱就能换上！"
     },
     "unlockPendingLine": "新时装解锁啦！是{name}——这套的图还在赶制中，做好了就能换上！"
   },
@@ -672,6 +675,12 @@
     "restLimit": "今天已经休息过了。",
     "shopTitle": "家具小店",
     "shopHint": "买下就会摆进房间，她会自己走过去用。",
+    "furnitureCardTitle": "小屋家具城",
+    "furnitureCardDesc": "买家具、逐件升级（原木 → 胡桃 → 奶油法式 → 星空限定），还能领一次性的新手装修基金。",
+    "furnitureCardCta": "去家具城",
+    "collectionCardTitle": "收藏图鉴",
+    "collectionCardDesc": "家具和服装的收集图鉴：点亮了多少、还差什么、怎么解锁，一页看全。",
+    "collectionCardCta": "看图鉴",
     "buy": "买下",
     "ownedLabel": "已摆好",
     "notEnough": "星星还不够，先去玩小游戏或明天签到攒一攒。",
@@ -951,6 +960,45 @@
       "default": "明天她也会在这里等你，记得来看看她。"
     }
   },
+  "Furniture": {
+    "pageTitle": "小屋家具城",
+    "pageDesc": "给慕斯的小屋添家具：先买下原木款，再逐件逐级升上去——胡桃、奶油法式、星空限定。升级只换样子不加数值，升过的等级随时能免费切回去看。",
+    "backRoom": "回慕斯的小屋",
+    "starsLabel": "星星余额",
+    "fundTitle": "新手装修基金",
+    "fundDesc": "给第一次装修的小礼物：120 颗星星。加上见面礼和第一天签到，第一天就能把原木家具买齐。",
+    "fundClaim": "领取 120 星",
+    "fundDone": "装修基金到账！去挑家具吧。",
+    "fundNote": "装修基金每个存档只能领一次，和见面礼是两份分开的礼物。",
+    "levelNames": {
+      "1": "原木",
+      "2": "胡桃",
+      "3": "奶油法式",
+      "4": "星空限定"
+    },
+    "buy": "买下",
+    "upgrade": "升级到 Lv.{level}",
+    "maxLevel": "已升到满级",
+    "levelLabel": "Lv.{level} · {name}",
+    "notOwned": "还没摆进小屋",
+    "displayLabel": "现在展示",
+    "artPending": "Lv.{level} 的样子还在制作中，屋里先用 Lv.{art} 的图顶着。",
+    "boughtLine": "买好啦，回小屋看看她的新家具吧。",
+    "upgradedLine": "升级完成！回小屋看看新样子。",
+    "notEnough": "星星还不够，先去玩小游戏或明天签到攒一攒。"
+  },
+  "Collection": {
+    "pageTitle": "收藏图鉴",
+    "pageDesc": "慕斯的家具和服装收集册。点亮的都是你陪她一点点攒下的；还没点亮的，旁边写着怎么解锁。",
+    "backRoom": "回慕斯的小屋",
+    "progressLabel": "总完成度",
+    "progressText": "已点亮 {done} / {total}",
+    "furnitureSection": "家具",
+    "outfitSection": "服装",
+    "unlockBuy": "在家具城买下它（{price} 星）",
+    "unlockUpgrade": "在家具城把{name}升级到 Lv.{level}（{price} 星）",
+    "levelLabel": "Lv.{level} · {name}"
+  },
   "Garden": {
     "pageTitle": "慕斯的室内花园",
     "pageDesc": "从小屋的花架进来就是花园。买种子种下，每天浇一次水：发芽、长叶、结苞、开花。收获能换星星、收进图鉴；花不会枯萎，想起来再来就好。",
@@ -960,7 +1008,7 @@
     "emptyPot": "空花盆",
     "harvestCount": "累计收获 {count} 朵",
     "gardenerProgress": "园丁装：已收获 {count} / {target} 朵",
-    "gardenerDone": "园丁装已解锁！去桌宠的换装面板看看",
+    "gardenerDone": "园丁装已解锁！去衣橱看看",
     "tapHint": "点一盆花，可以给它浇水、种新种子，或者收获开好的花。",
     "chooseSeed": "给这只空盆种点什么？",
     "seedOwned": "种子 ×{count}",

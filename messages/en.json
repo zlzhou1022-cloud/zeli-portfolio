@@ -607,6 +607,9 @@
   },
   "Wardrobe": {
     "title": "Mousse's Wardrobe",
+    "pageTitle": "Mousse's Closet",
+    "pageDesc": "Every outfit Mousse owns lives on this page. Unlock new ones through little achievements around the site — pick a favorite and she will wear it everywhere on the site.",
+    "backHome": "Back to home",
     "hint": "Complete little achievements to unlock new outfits. Tap an unlocked outfit to wear it.",
     "wear": "Wear",
     "wearing": "Wearing",
@@ -629,11 +632,11 @@
       "gardener": "Harvest 6 flowers in total in the indoor garden"
     },
     "unlockLines": {
-      "sport": "New outfit unlocked: Sportswear! Tap me and use “Wardrobe” in the bubble to try it on!",
-      "school": "New outfit unlocked: School Uniform! Tap me and use “Wardrobe” in the bubble to try it on!",
-      "hakama": "New outfit unlocked: Hakama Style! Tap me and use “Wardrobe” in the bubble to try it on!",
-      "travel": "New outfit unlocked: Traveler Outfit! Tap me and use “Wardrobe” in the bubble to try it on!",
-      "gardener": "New outfit unlocked: Gardener Outfit — a keepsake for growing 6 flowers of your own! Tap me and use “Wardrobe” in the bubble to try it on!"
+      "sport": "New outfit unlocked: Sportswear! Head to the Closet to try it on!",
+      "school": "New outfit unlocked: School Uniform! Head to the Closet to try it on!",
+      "hakama": "New outfit unlocked: Hakama Style! Head to the Closet to try it on!",
+      "travel": "New outfit unlocked: Traveler Outfit! Head to the Closet to try it on!",
+      "gardener": "New outfit unlocked: Gardener Outfit — a keepsake for growing 6 flowers of your own! Head to the Closet to try it on!"
     },
     "unlockPendingLine": "New outfit unlocked: {name}! Its artwork is still in the works — you'll be able to wear it as soon as it's ready!"
   },
@@ -672,6 +675,12 @@
     "restLimit": "She already rested today.",
     "shopTitle": "Furniture shop",
     "shopHint": "Buying places it in the room — she'll walk over and use it herself.",
+    "furnitureCardTitle": "Furniture Town",
+    "furnitureCardDesc": "Buy furniture, upgrade it piece by piece (Natural Wood → Walnut → Cream French → Starry Limited), and claim a one-time furnishing fund for new decorators.",
+    "furnitureCardCta": "Visit Furniture Town",
+    "collectionCardTitle": "Collection",
+    "collectionCardDesc": "The furniture and outfit collection album: what you have lit up, what is still missing, and how to unlock it — all on one page.",
+    "collectionCardCta": "Open the Collection",
     "buy": "Buy",
     "ownedLabel": "In the room",
     "notEnough": "Not enough stars yet — earn some in the mini games, or check in tomorrow.",
@@ -951,6 +960,45 @@
       "default": "She will be here waiting tomorrow. Come say hi."
     }
   },
+  "Furniture": {
+    "pageTitle": "Furniture Town",
+    "pageDesc": "Furnish Mousse's little room: buy the natural wood version first, then upgrade piece by piece — Walnut, Cream French, Starry Limited. Upgrades change looks only, never stats, and any unlocked look can be switched back to for free.",
+    "backRoom": "Back to Mousse's Room",
+    "starsLabel": "Star balance",
+    "fundTitle": "New Decorator Fund",
+    "fundDesc": "A little gift for a first furnishing: 120 stars. Together with the welcome gift and your first day's check-in, you can buy the full natural wood set on day one.",
+    "fundClaim": "Claim 120 stars",
+    "fundDone": "Fund received! Go pick some furniture.",
+    "fundNote": "The fund can be claimed once per save, and is separate from the welcome gift.",
+    "levelNames": {
+      "1": "Natural Wood",
+      "2": "Walnut",
+      "3": "Cream French",
+      "4": "Starry Limited"
+    },
+    "buy": "Buy",
+    "upgrade": "Upgrade to Lv.{level}",
+    "maxLevel": "Fully upgraded",
+    "levelLabel": "Lv.{level} · {name}",
+    "notOwned": "Not in the room yet",
+    "displayLabel": "Now showing",
+    "artPending": "The Lv.{level} look is still in the works — the room is showing the Lv.{art} art for now.",
+    "boughtLine": "Done! Head back to the room to see her new furniture.",
+    "upgradedLine": "Upgrade complete! Check the new look in the room.",
+    "notEnough": "Not enough stars yet — play some games or come back for tomorrow's check-in."
+  },
+  "Collection": {
+    "pageTitle": "Collection",
+    "pageDesc": "Mousse's furniture and outfit collection album. Everything lit up is something you gathered with her, bit by bit; anything still dark says how to unlock it.",
+    "backRoom": "Back to Mousse's Room",
+    "progressLabel": "Overall completion",
+    "progressText": "{done} / {total} lit up",
+    "furnitureSection": "Furniture",
+    "outfitSection": "Outfits",
+    "unlockBuy": "Buy it at Furniture Town ({price} stars)",
+    "unlockUpgrade": "Upgrade {name} to Lv.{level} at Furniture Town ({price} stars)",
+    "levelLabel": "Lv.{level} · {name}"
+  },
   "Garden": {
     "pageTitle": "Mousse's Indoor Garden",
     "pageDesc": "Her little garden, in from the flower stand. Plant seeds and water once a day: sprout, leaves, bud, bloom. Harvests earn stars and a spot in the album — and flowers never wilt, so visit whenever you remember.",
@@ -960,7 +1008,7 @@
     "emptyPot": "Empty pot",
     "harvestCount": "{count} harvested so far",
     "gardenerProgress": "Gardener outfit: {count} / {target} harvests",
-    "gardenerDone": "The gardener outfit is unlocked! Check the pet's wardrobe panel",
+    "gardenerDone": "The gardener outfit is unlocked! Check the Closet",
     "tapHint": "Tap a pot to water it, plant a seed, or harvest a bloom.",
     "chooseSeed": "What should grow in this empty pot?",
     "seedOwned": "seeds ×{count}",

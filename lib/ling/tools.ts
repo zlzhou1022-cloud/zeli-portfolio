@@ -53,7 +53,7 @@ winter: [12, 1, 2],
 };
 
 // navigate_to 白名单：只允许这些站内页面（单篇游记单独校验 id 存在）。
-const STATIC_PATHS = ["", "/profile", "/lab", "/games", "/games/prefecture-game", "/games/room", "/games/garden", "/travels", "/guestbook"];
+const STATIC_PATHS = ["", "/profile", "/lab", "/games", "/games/prefecture-game", "/games/room", "/games/room/furniture", "/games/garden", "/wardrobe", "/collection", "/travels", "/guestbook"];
 
 function normalizeNavPath(locale: LingLocale, raw: string): string | null {
 let p = raw.trim();
@@ -314,7 +314,7 @@ results.length > 0
 
 navigate_to: tool({
 description:
-"Show a navigation card to an internal page (no auto-redirect). Valid: home, /profile, /lab, /games, /games/prefecture-game, /games/room, /games/garden, /travels, /travels/<tripId>, /guestbook.",
+"Show a navigation card to an internal page (no auto-redirect). Valid: home, /profile, /lab, /games, /games/prefecture-game, /games/room, /games/room/furniture, /games/garden, /wardrobe, /collection, /travels, /travels/<tripId>, /guestbook.",
 inputSchema: z.object({
 path: z.string().describe("Internal path such as /travels/tohoku-feb-2026 or /profile"),
 }),
@@ -324,7 +324,7 @@ if (!normalized) {
 return {
 ok: false,
 note: "That path is not an allowed internal page. Use a plain Markdown link instead.",
-allowed: ["/", "/profile", "/lab", "/games", "/games/prefecture-game", "/games/room", "/games/garden", "/travels", "/travels/<tripId>", "/guestbook"],
+allowed: ["/", "/profile", "/lab", "/games", "/games/prefecture-game", "/games/room", "/games/room/furniture", "/games/garden", "/wardrobe", "/collection", "/travels", "/travels/<tripId>", "/guestbook"],
 };
 }
 return { ok: true, path: normalized};

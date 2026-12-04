@@ -6,9 +6,7 @@ import { useRouter } from "next/navigation";
 import {
   OUTFIT_ORDER,
   getCurrentOutfit,
-  outfitStatus,
   poseSrc,
-  setCurrentOutfit,
   type OutfitId,
   type PoseName,
 } from "@/lib/outfit";
@@ -16,17 +14,19 @@ import { isOwnerMode } from "@/lib/owner";
 import {
   FURNITURE,
   FURNITURE_ORDER,
+  FURNITURE_SLOTS,
   INTIMACY_THRESHOLDS,
   type Activity,
   type FurnitureId,
   type RoomSave,
   SNACK_PRICE,
+  artLevelFor,
   awayMs,
-  buyFurniture,
   buySnack,
   claimWelcome,
   doCheckin,
   feed,
+  furnitureLayers,
   hasRoomCharLayer,
   intimacyLevel,
   effectiveIntimacyLevel,
@@ -104,7 +104,7 @@ const FURNITURE_ASPECT: Record<FurnitureId, number> = {
 };
 
 // 场景绘制顺序（后画的在上层）：靠墙的先画，前景的地毯最后
-const SCENE_ORDER: FurnitureId[] = ["bookshelf", "desk", "rug"];
+const SCENE_ORDER: FurnitureId[] = ["bookshelf", "plant", "desk", "rug"];
 
 export function MuseRoom() {
   const t = useTranslations("Room");
@@ -125,15 +125,14 @@ export function MuseRoom() {
   const [notice, setNotice] = useState<string | null>(null);
   const [discoveryId, setDiscoveryId] = useState<string | null>(null);
   const [today, setToday] = useState<string>("");
-  // 点击她 / 点地板（2026-11-17）：功能气泡、换装面板、落点光标、点按反馈
+  // 点击她 / 点地板（2026-11-17）：功能气泡、落点光标、点按反馈
   const [levelUpFx, setLevelUpFx] = useState<string | null>(null);
   const [memOpen, setMemOpen] = useState(false);
   const [memTick, setMemTick] = useState(0);
-  const [panel, setPanel] = useState<null | "main" | "wardrobe">(null);
+  const [panel, setPanel] = useState<null | "main">(null);
   const [marker, setMarker] = useState<{ x: number; feet: number; id: number } | null>(null);
   const [tapFx, setTapFx] = useState(false);
   const [feedHL, setFeedHL] = useState(false);
-  const [wardTick, setWardTick] = useState(0);
   const [walkDur, setWalkDur] = useState(2600);
 
   const saveRef = useRef<RoomSave | null>(null);
@@ -186,6 +185,8 @@ export function MuseRoom() {
     const next: RoomSave = {
       ...prev,
       owned: [...prev.owned],
+      levels: { ...prev.levels },
+      display: { ...prev.display },
       care: { ...prev.care },
       dash: { ...prev.dash },
       quiz: { ...prev.quiz },
@@ -430,19 +431,16 @@ export function MuseRoom() {
     return () => window.removeEventListener("storage", onStorage);
   }, []);
 
-  // 换装同步：屋内换装面板或别处换装后，她立刻换上新套装
+  // 换装同步：衣橱页换装后，她立刻换上新套装
   useEffect(() => {
     const sync = () => {
       const o = getCurrentOutfit();
       outfitRef.current = o;
       setOutfit(o);
     };
-    const bump = () => setWardTick((n) => n + 1);
     window.addEventListener("muse:outfit-changed", sync);
-    window.addEventListener("muse:progress", bump);
     return () => {
       window.removeEventListener("muse:outfit-changed", sync);
-      window.removeEventListener("muse:progress", bump);
     };
   }, []);
 
@@ -526,22 +524,6 @@ export function MuseRoom() {
       ok = buySnack(s);
     });
     flashNotice(ok ? t("snackBought") : t("notEnough"));
-  };
-
-  const onBuy = (fid: FurnitureId) => {
-    let ok = false;
-    commit((s) => {
-      ok = buyFurniture(s, fid);
-    });
-    if (ok) {
-      flashNotice(t("boughtLine"));
-      setLine(t("boughtLine"));
-      recordMemory("furniture", fid);
-      setMemTick((n) => n + 1);
-      if (FURNITURE[fid].interactive) later(() => interruptTo(fid, false), 800);
-    } else {
-      flashNotice(t("notEnough"));
-    }
   };
 
   const onFurnitureTap = (fid: FurnitureId) => {
@@ -808,9 +790,11 @@ export function MuseRoom() {
         {/* 家具（固定槽位；拥有后出现，她互动时切换图层组） */}
         {SCENE_ORDER.map((fid) => {
           const def = FURNITURE[fid];
-          if (!(isOwnerMode() ? FURNITURE_ORDER : save.owned).includes(fid)) return null;
+          if (!(isOwnerMode() ? FURNITURE_SLOTS : save.owned).includes(fid)) return null;
           const withHer = interactingWith(fid);
-          const layers = withHer ? roomWithHerLayers(def, outfit) : (def.layers?.alone ?? []);
+          // 展示等级先过美术回落：该等级没图时用已有最高有图等级的图层组顶着
+          const layerSet = furnitureLayers(def, artLevelFor(save, fid));
+          const layers = withHer ? roomWithHerLayers(def, outfit, layerSet) : (layerSet?.alone ?? []);
           const main = layers[0];
           const rest = layers.slice(1);
           return (
@@ -944,7 +928,7 @@ export function MuseRoom() {
                 </button>
                 <button
                   type="button"
-                  onClick={() => setPanel("wardrobe")}
+                  onClick={() => router.push(`/${locale}/wardrobe`)}
                   className="px-2.5 py-1 text-xs rounded-full bg-rose-500 text-white cursor-pointer hover:bg-rose-400 transition-colors"
                 >
                   {tm("wardrobeCta")}
@@ -961,70 +945,6 @@ export function MuseRoom() {
           </div>
         )}
 
-        {/* 屋内换装面板（复用时装库状态，换上立刻生效） */}
-        {panel === "wardrobe" && (
-          <div
-            data-nomove=""
-            className="absolute z-20 right-2 top-2 w-64 max-w-[78%] rounded-2xl bg-white/95 dark:bg-stone-800/95 shadow-lg p-3 overflow-y-auto"
-            style={{ maxHeight: "calc(100% - 16px)" }}
-          >
-            <div className="flex items-center justify-between mb-2">
-              <p className="text-sm font-medium text-stone-800 dark:text-stone-100">{tw("title")}</p>
-              <button
-                type="button"
-                aria-label="close"
-                onClick={() => setPanel(null)}
-                className="text-stone-400 hover:text-stone-600 dark:hover:text-stone-200 cursor-pointer px-1"
-              >
-                ✕
-              </button>
-            </div>
-            <div key={wardTick} className="space-y-2">
-              {OUTFIT_ORDER.map((id) => {
-                const st = outfitStatus(id);
-                const wearingNow = outfit === id;
-                return (
-                  <div key={id} className="flex items-center gap-2.5">
-                    <div className="relative h-12 w-9 shrink-0 overflow-hidden rounded-md bg-[#faf6ec] dark:bg-stone-900">
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img
-                        src={poseSrc(id, "look")}
-                        alt=""
-                        className="h-full w-full object-cover object-top"
-                        style={st.unlocked ? undefined : { filter: "brightness(0)" }}
-                        draggable={false}
-                      />
-                      {!st.unlocked && (
-                        <span className="absolute inset-0 flex items-center justify-center text-amber-500 font-bold">?</span>
-                      )}
-                    </div>
-                    <div className="min-w-0 flex-1">
-                      <p className="text-[13px] font-medium text-stone-800 dark:text-stone-100 leading-tight">{tw(`names.${id}`)}</p>
-                      {!st.unlocked && (
-                        <p className="text-[11px] text-stone-500 dark:text-stone-400 leading-tight">
-                          {tw(`conditions.${id}`)}
-                          {st.progress ? ` · ${st.progress.value} / ${st.progress.target}` : ""}
-                        </p>
-                      )}
-                    </div>
-                    {wearingNow ? (
-                      <span className="text-[11px] text-rose-500 shrink-0">{tw("wearing")}</span>
-                    ) : st.unlocked ? (
-                      <button
-                        type="button"
-                        onClick={() => setCurrentOutfit(id)}
-                        className="px-2.5 py-1 text-[11px] rounded-full bg-rose-500 text-white cursor-pointer hover:bg-rose-400 transition-colors shrink-0"
-                      >
-                        {tw("wear")}
-                      </button>
-                    ) : null}
-                  </div>
-                );
-              })}
-            </div>
-            <p className="mt-2 text-[11px] text-stone-400 dark:text-stone-500 leading-snug">{tw("hint")}</p>
-          </div>
-        )}
       </div>
 
       {/* 亲密度升级横幅（W3） */}
@@ -1144,46 +1064,30 @@ export function MuseRoom() {
         </div>
       )}
 
-      {/* 家具小店 */}
-      <div className="space-y-3">
-        <div>
-          <h2 className="text-xl font-serif text-stone-900 dark:text-stone-100">{t("shopTitle")}</h2>
-          <p className="text-sm text-stone-500 dark:text-stone-400 font-light">{t("shopHint")}</p>
-        </div>
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-          {SCENE_ORDER.map((fid) => {
-            const def = FURNITURE[fid];
-            const owned = isOwnerMode() || save.owned.includes(fid);
-            const thumb = def.layers?.alone[0];
-            return (
-              <div key={fid} className="rounded-xl border border-stone-200 dark:border-stone-800 overflow-hidden bg-[#faf6ec] dark:bg-stone-900/40">
-                <div className="h-28 flex items-end justify-center pt-2">
-                  {thumb && (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img src={thumb} alt="" className="max-h-full w-auto object-contain" draggable={false} />
-                  )}
-                </div>
-                <div className="p-3 space-y-2">
-                  <p className="text-sm font-medium text-stone-800 dark:text-stone-100">{t(`furnitureNames.${fid}`)}</p>
-                  {owned ? (
-                    <p className="text-xs text-emerald-600 dark:text-emerald-400">✓ {t("ownedLabel")}</p>
-                  ) : (
-                    <button
-                      onClick={() => onBuy(fid)}
-                      className="w-full px-3 py-1.5 text-sm rounded-full bg-stone-900 dark:bg-stone-100 text-stone-50 dark:text-stone-900 font-medium cursor-pointer hover:bg-stone-700 dark:hover:bg-stone-300 transition-colors"
-                    >
-                      ★ {def.price} · {t("buy")}
-                    </button>
-                  )}
-                </div>
-              </div>
-            );
-          })}
-        </div>
-        <p className="text-xs text-stone-400 dark:text-stone-500 leading-relaxed">
-          {t("dashNote")} {t("quizNote")}
-        </p>
+      {/* 家具城 / 收藏图鉴入口卡（一期页面拆分：购买升级与图鉴都拆到专属页） */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <button
+          type="button"
+          onClick={() => router.push(`/${locale}/games/room/furniture`)}
+          className="text-left rounded-xl border border-stone-200 dark:border-stone-800 p-4 bg-[#faf6ec] dark:bg-stone-900/40 cursor-pointer hover:border-amber-300 dark:hover:border-amber-700 transition-colors"
+        >
+          <p className="font-serif text-lg text-stone-900 dark:text-stone-100">🛋️ {t("furnitureCardTitle")}</p>
+          <p className="mt-1 text-sm text-stone-500 dark:text-stone-400 font-light leading-relaxed">{t("furnitureCardDesc")}</p>
+          <p className="mt-2 text-sm font-medium text-amber-600 dark:text-amber-400">{t("furnitureCardCta")} →</p>
+        </button>
+        <button
+          type="button"
+          onClick={() => router.push(`/${locale}/collection`)}
+          className="text-left rounded-xl border border-stone-200 dark:border-stone-800 p-4 bg-[#faf6ec] dark:bg-stone-900/40 cursor-pointer hover:border-rose-300 dark:hover:border-rose-700 transition-colors"
+        >
+          <p className="font-serif text-lg text-stone-900 dark:text-stone-100">📖 {t("collectionCardTitle")}</p>
+          <p className="mt-1 text-sm text-stone-500 dark:text-stone-400 font-light leading-relaxed">{t("collectionCardDesc")}</p>
+          <p className="mt-2 text-sm font-medium text-rose-500 dark:text-rose-400">{t("collectionCardCta")} →</p>
+        </button>
       </div>
+      <p className="text-xs text-stone-400 dark:text-stone-500 leading-relaxed">
+        {t("dashNote")} {t("quizNote")}
+      </p>
 
       {/* 回忆册（W4）：默认收起，展开是时间线 + 称号收藏 + Lv10 纪念卡 */}
       {(() => {
