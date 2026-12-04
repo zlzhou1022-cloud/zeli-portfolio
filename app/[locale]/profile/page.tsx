@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { useTranslations } from "next-intl";
+import { useTranslations, useLocale } from "next-intl";
 import { getTranslations } from "next-intl/server";
 import { pageMetadata } from "@/lib/seo";
 
@@ -11,6 +11,7 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
 
 export default function ProfilePage() {
   const t = useTranslations("ProfilePage");
+  const locale = useLocale();
 
   return (
     <div className="max-w-5xl mx-auto space-y-16 animate-in fade-in duration-1000 mt-8 mb-32">
@@ -30,7 +31,7 @@ export default function ProfilePage() {
         <div className="grid md:grid-cols-12 gap-12">
           <div className="md:col-span-12 flex flex-col justify-center space-y-8">
             <div>
-              <h1 className="text-5xl md:text-6xl font-serif mb-4 text-stone-900 dark:text-stone-100 transition-colors leading-[1.1]">Zeli Zhou</h1>
+              <h1 className="text-5xl md:text-6xl font-serif mb-4 text-stone-900 dark:text-stone-100 transition-colors leading-[1.1]">{locale === "cn" ? "周泽立" : "Zeli Zhou"}</h1>
               <p className="text-sm tracking-[0.3em] text-stone-400 dark:text-stone-500 mb-4">{t("nameAlt")}</p>
               <p className="text-xl text-stone-600 dark:text-stone-400 font-light transition-colors mb-6">{t("role")}</p>
               <p className="text-sm text-stone-400 dark:text-stone-500 tracking-wide -mt-3 mb-6">{t("credentials")}</p>

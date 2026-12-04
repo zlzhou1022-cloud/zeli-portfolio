@@ -110,7 +110,7 @@
     },
     "footer": {
       "onDuty": "本站由慕斯值班中",
-      "copyright": "本站照片与文字 © 周澤立，未经许可禁止转载、复制与商用",
+      "copyright": "本站照片与文字 © 周泽立，未经许可禁止转载、复制与商用",
       "served": "今日已接待 {count} 位访客"
     }
   },
@@ -147,7 +147,7 @@
       "thesis_title": "基于深度学习的单目相机深度预测模型"
     },
     "credentials": "东京大学硕士 · Salesforce 认证 ×8 · AWS 认证 ×1",
-    "nameAlt": "周澤立 · ZHOU ZELI"
+    "nameAlt": "周泽立 · ZHOU ZELI"
   },
   "LabPage": {
     "backHome": "返回主页",
@@ -1085,12 +1085,12 @@
     }
   },
   "Metadata": {
-    "title": "周澤立 Zeli Zhou | 个人主页",
-    "description": "周澤立（Zeli Zhou）的个人主页：金融领域数据科学与生成式 AI（RAG / LLM Agent）实践、软件工程师履历、日本旅行记录与小游戏。",
+    "title": "周泽立 Zeli Zhou | 个人主页",
+    "description": "周泽立（Zeli Zhou）的个人主页：金融领域数据科学与生成式 AI（RAG / LLM Agent）实践、软件工程师履历、日本旅行记录与小游戏。",
     "pages": {
       "profileTitle": "个人档案",
-      "profileDesc": "周澤立的个人档案：软件工程师与数据科学从业经历、教育背景与技能证书一览。",
-      "tripDesc": "{title}——周澤立的日本旅行相册，共 {count} 张照片。"
+      "profileDesc": "周泽立的个人档案：软件工程师与数据科学从业经历、教育背景与技能证书一览。",
+      "tripDesc": "{title}——周泽立的日本旅行相册，共 {count} 张照片。"
     }
   }
 }
