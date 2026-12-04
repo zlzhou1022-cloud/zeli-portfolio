@@ -43,6 +43,8 @@ export async function generateMetadata({
     description: t("description"),
     authors: [{ name: "Zeli Zhou" }],
     keywords: ["周澤立", "周泽立", "Zeli Zhou", "ZHOU ZELI"],
+    // Google Search Console 所有权验证（2026-12-05）：全站 <head> 输出该 meta
+    verification: { google: "wazHUWcpZ2qrnT_x0dvM2Qlc8qkI2ZmcUU9jUFg4lac" },
     alternates: {
       canonical: `/${locale}`,
       languages: { "zh-CN": "/cn", ja: "/jp", en: "/en", "x-default": "/cn" },
