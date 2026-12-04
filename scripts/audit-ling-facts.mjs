@@ -85,11 +85,27 @@ for (const lang of ["cn", "jp", "en"]) {
 
 // 6) 聊天层姓名口径（2026-12-05 站长定）：慕斯简体中文回答称呼站长必须用简体「周泽立」——
 //    lib/ling 全域不得出现繁体「周澤立」，且 prompt 的 cn 身份段与 knowledge 的 cn 作者行须含「周泽立」。
+//    注意范围仅限聊天层（lib/ling）；Profile 姓名牌是三语并列展示，含日文汉字形「周澤立」，由 6b 单独校验。
 for (const f of ["knowledge.ts", "prompt.ts", "page-context.ts", "tools.ts", "quota.ts"]) {
   ok(`lib/ling/${f} has no 周澤立`, !read(`lib/ling/${f}`).includes("周澤立"));
 }
 ok("prompt cn identity names 周泽立", prompt.includes("周泽立的小代理"));
 ok("knowledge cn facts name 周泽立", knowledge.includes("周泽立"));
+
+// 6b) Profile 姓名牌（2026-12-05 站长定版）：三语名全展示——大字（nameMain）= 页面语种，
+//     小字行（nameAlt）= 其余两语种、顺序写死；英文名只作「Zeli Zhou」（姓/名首字母大写），
+//     本区禁止全大写装饰形「ZHOU ZELI」。
+const NAME_PLATE = {
+  cn: { main: "周泽立", alt: "周澤立 · Zeli Zhou" },
+  jp: { main: "周澤立", alt: "Zeli Zhou · 周泽立" },
+  en: { main: "Zeli Zhou", alt: "周澤立 · 周泽立" },
+};
+for (const lang of ["cn", "jp", "en"]) {
+  const p = msgs[lang].ProfilePage || {};
+  ok(`profile nameMain (${lang})`, p.nameMain === NAME_PLATE[lang].main, `got: ${p.nameMain}`);
+  ok(`profile nameAlt (${lang})`, p.nameAlt === NAME_PLATE[lang].alt, `got: ${p.nameAlt}`);
+}
+ok("profile page renders nameMain", read("app/[locale]/profile/page.tsx").includes('t("nameMain")'));
 
 console.log(failures === 0 ? "[FACT AUDIT] ALL OK" : `[FACT AUDIT] ${failures} FAILURE(S)`);
 process.exit(failures === 0 ? 0 : 1);
