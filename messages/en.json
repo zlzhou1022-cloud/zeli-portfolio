@@ -125,8 +125,8 @@
       "date": "Sep 2026 - Present",
       "desc": "Data science and AI consulting for financial institutions. I design and build generative AI systems — including RAG and LLM agents — that help modernize business processes."
     },
-    "consulting": {
-      "name": "Consulting Firm",
+    "deloitte": {
+      "name": "Deloitte Tohmatsu Akt",
       "title": "Delivery Analyst",
       "date": "Apr 2024 - Aug 2026",
       "desc": "Led digital transformation consulting and development implementation based on the Salesforce platform, delivering end-to-end solutions from upstream strategy to downstream execution."
@@ -538,7 +538,7 @@
     "profile": {
       "intro": "This page is Zeli's profile — his education and career history, all in one place.",
       "feel": [
-        "From Salesforce consulting to Mitsubishi Research Institute — a steady path. I rather admire it.",
+        "Deloitte to Mitsubishi Research Institute — a steady path. I rather admire it.",
         "A master's from the University of Tokyo; he's this thorough about everything.",
         "A serious page, but every line of it is real."
       ]
