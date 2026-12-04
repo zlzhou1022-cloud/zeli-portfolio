@@ -1,10 +1,11 @@
 import { Redis } from "@upstash/redis";
-import { getTranslations } from "next-intl/server";
+import { getTranslations, getLocale } from "next-intl/server";
 
 // 首页页脚（2026-11-18）：今日接待数取聊天新会话计数（与 layout 配额同一 key），
 // Redis 不可用时静默降级为只显示值班文案，绝不让页脚成为故障点。
 export default async function HomeFooter() {
   const t = await getTranslations("Home");
+  const locale = await getLocale();
   let count: number | null = null;
   try {
     const redis = new Redis({
@@ -24,7 +25,7 @@ export default async function HomeFooter() {
   return (
     <footer className="border-t border-stone-200 dark:border-stone-800 pt-6 pb-2 text-xs text-stone-400 dark:text-stone-500">
       <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-1.5">
-        <div>© {new Date().getFullYear()} Zeli Zhou（周澤立）</div>
+        <div>© {new Date().getFullYear()} {locale === "cn" ? "周泽立" : "Zeli Zhou（周澤立）"}</div>
         <div>
           {t("footer.onDuty")}
           {count !== null && (

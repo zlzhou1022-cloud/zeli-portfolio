@@ -83,5 +83,13 @@ for (const lang of ["cn", "jp", "en"]) {
   ok(`prefNames covers all prefectures (${lang})`, missing.length === 0, missing.length ? `缺: ${missing.join(", ")}` : "47/47");
 }
 
+// 6) 聊天层姓名口径（2026-12-05 站长定）：慕斯简体中文回答称呼站长必须用简体「周泽立」——
+//    lib/ling 全域不得出现繁体「周澤立」，且 prompt 的 cn 身份段与 knowledge 的 cn 作者行须含「周泽立」。
+for (const f of ["knowledge.ts", "prompt.ts", "page-context.ts", "tools.ts", "quota.ts"]) {
+  ok(`lib/ling/${f} has no 周澤立`, !read(`lib/ling/${f}`).includes("周澤立"));
+}
+ok("prompt cn identity names 周泽立", prompt.includes("周泽立的小代理"));
+ok("knowledge cn facts name 周泽立", knowledge.includes("周泽立"));
+
 console.log(failures === 0 ? "[FACT AUDIT] ALL OK" : `[FACT AUDIT] ${failures} FAILURE(S)`);
 process.exit(failures === 0 ? 0 : 1);

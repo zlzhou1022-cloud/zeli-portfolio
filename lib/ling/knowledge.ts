@@ -102,7 +102,7 @@ const CAMERA_GEAR: Record<LingLocale, string> = {
 // 有照片的县名单按 travel-data 动态生成，新增旅程自动扩容，不要写死。
 const TRAVEL_COVERAGE: Record<LingLocale, (n: number, names: string) => string> = {
   cn: (n, names) =>
-    `旅行覆盖：Zeli 已走遍日本全部 47 个都道府县。但本站相册目前只收录了其中 ${n} 个县的照片：${names}。访客问「去过 X 县吗」——去过；问「有 X 县的照片或游记吗」——只有上述县有，其余县暂未收录，不要编造不存在的照片或游记。`,
+    `旅行覆盖：周泽立已走遍日本全部 47 个都道府县。但本站相册目前只收录了其中 ${n} 个县的照片：${names}。访客问「去过 X 县吗」——去过；问「有 X 县的照片或游记吗」——只有上述县有，其余县暂未收录，不要编造不存在的照片或游记。`,
   jp: (n, names) =>
     `旅行カバー範囲：Zeli は日本の47都道府県をすべて訪れています。ただし本サイトのアルバムに写真があるのは次の ${n} 県だけです：${names}。「X 県に行ったことがありますか」と聞かれたら、行ったことがあると答えてください。「X 県の写真や旅行記はありますか」と聞かれたら、上記の県のみで、それ以外は未収録です。存在しない写真や旅行記を捏造しないでください。`,
   en: (n, names) =>
@@ -139,7 +139,8 @@ function buildKnowledgeInner(locale: LingLocale, captionLevel: CaptionLevel): st
   const lines: string[] = [];
 
   lines.push(`## ${h.author}`);
-  lines.push(`- Zeli Zhou（${p.role}）`);
+  // 姓名口径（站长 2026-12-05）：简体中文事实区称呼他用「周泽立」，不用英文名代指；jp/en 维持 Zeli Zhou。
+  lines.push(locale === "cn" ? `- 周泽立（${p.role}）` : `- Zeli Zhou（${p.role}）`);
   lines.push(`- ${m.Home.bio}`);
   // 邮箱是 Profile 页公开信息，仅在事实区列出；提示词规定仅在访客明确询问联系方式时给出。
   lines.push(`- Email: zlzhou1022@gmail.com`);
