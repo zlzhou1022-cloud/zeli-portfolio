@@ -15,6 +15,7 @@ import {notFound} from 'next/navigation';
 import { Redis } from "@upstash/redis";
 import { reportInfraFailure } from "@/lib/alert";
 import { ChatBot } from "@/components/chat-bot";
+import HomeFooter from "@/components/home-footer";
 import { LingMascot } from "@/components/ling-mascot";
 import { LingGame } from "@/components/ling-game";
 import { OwnerModeBadge } from "@/components/owner-mode-badge";
@@ -153,6 +154,11 @@ export default async function LocaleLayout({
             <main className="flex-1 max-w-6xl mx-auto px-6 py-12 w-full">
               {children}
             </main>
+
+            {/* 全站页脚（2026-12-05 由首页提升到 layout：版权声明全站可见） */}
+            <div className="max-w-6xl mx-auto px-6 w-full pb-8">
+              <HomeFooter />
+            </div>
 
             {/* 💡 3. 将聊天机器人挂载到全局，放在 Providers 内部以支持暗黑模式等 */}
             <ChatBot isQuotaFull={isQuotaFull} />

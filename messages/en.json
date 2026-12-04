@@ -110,6 +110,7 @@
     },
     "footer": {
       "onDuty": "Mousse is on duty",
+      "copyright": "Photos and text on this site © Zeli Zhou. No reproduction or commercial use without permission.",
       "served": "{count} visitors today"
     }
   },

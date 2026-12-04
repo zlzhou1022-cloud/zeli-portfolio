@@ -1,5 +1,4 @@
 import Link from "next/link";
-import Image from "next/image";
 import { useTranslations } from "next-intl";
 
 export default function ProfilePage() {
@@ -21,13 +20,7 @@ export default function ProfilePage() {
       {/* 头部：基本信息与联系方式 */}
       <section className="border-b border-stone-200 dark:border-stone-800 pb-16">
         <div className="grid md:grid-cols-12 gap-12">
-          <div className="md:col-span-4">
-            <div className="relative w-48 h-64 md:w-full md:h-auto md:aspect-[3/4] mx-auto overflow-hidden border border-stone-200 dark:border-stone-800 bg-stone-200 dark:bg-stone-800">
-              <Image src="https://xvwjtmycuaplxmtgwkok.supabase.co/storage/v1/object/public/avatar/avatar.jpg" alt="Zeli Zhou" fill className="object-cover transition-all duration-500" priority />
-            </div>
-          </div>
-          
-          <div className="md:col-span-8 flex flex-col justify-center space-y-8">
+          <div className="md:col-span-12 flex flex-col justify-center space-y-8">
             <div>
               <h1 className="text-5xl md:text-6xl font-serif mb-4 text-stone-900 dark:text-stone-100 transition-colors leading-[1.1]">Zeli Zhou</h1>
               <p className="text-sm tracking-[0.3em] text-stone-400 dark:text-stone-500 mb-4">{t("nameAlt")}</p>
