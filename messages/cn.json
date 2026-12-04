@@ -1086,6 +1086,11 @@
   },
   "Metadata": {
     "title": "周澤立 Zeli Zhou | 个人主页",
-    "description": "周澤立（Zeli Zhou）的个人主页：金融领域数据科学与生成式 AI（RAG / LLM Agent）实践、软件工程师履历、日本旅行记录与小游戏。"
+    "description": "周澤立（Zeli Zhou）的个人主页：金融领域数据科学与生成式 AI（RAG / LLM Agent）实践、软件工程师履历、日本旅行记录与小游戏。",
+    "pages": {
+      "profileTitle": "个人档案",
+      "profileDesc": "周澤立的个人档案：软件工程师与数据科学从业经历、教育背景与技能证书一览。",
+      "tripDesc": "{title}——周澤立的日本旅行相册，共 {count} 张照片。"
+    }
   }
 }

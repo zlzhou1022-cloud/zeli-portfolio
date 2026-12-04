@@ -1,5 +1,13 @@
 import Link from "next/link";
 import { useTranslations } from "next-intl";
+import { getTranslations } from "next-intl/server";
+import { pageMetadata } from "@/lib/seo";
+
+export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
+  const { locale } = await params;
+  const t = await getTranslations({ locale, namespace: "Metadata" });
+  return pageMetadata({ locale, path: "/profile", title: t("pages.profileTitle"), description: t("pages.profileDesc") });
+}
 
 export default function ProfilePage() {
   const t = useTranslations("ProfilePage");

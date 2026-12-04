@@ -53,6 +53,14 @@ export async function generateMetadata({
       url: `/${locale}`,
       siteName: "Zeli Zhou",
       type: "website",
+      // 分享图（2026-12-05）：暂用慕斯默认形象图，见 lib/seo.ts 的 OG_IMAGE 说明
+      images: [{ url: "/muse-pet/present.webp" }],
+    },
+    twitter: {
+      card: "summary_large_image",
+      title: t("title"),
+      description: t("description"),
+      images: ["/muse-pet/present.webp"],
     },
   };
 }

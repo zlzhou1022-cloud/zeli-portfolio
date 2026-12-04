@@ -1,4 +1,5 @@
 import { getTripById } from "@/lib/travel-data";
+import { pageMetadata } from "@/lib/seo";
 import { TravelPagination } from "@/components/travel-pagination";
 import { ImageViewer } from "@/components/image-viewer"; 
 import Link from "next/link";
@@ -7,7 +8,27 @@ import { getTranslations } from "next-intl/server";
 // 💡 1. 引入我们刚写好的平滑滚动组件
 import { ScrollLink } from "@/components/scroll-link";
 
-export default async function TripDetailPage({ 
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ id: string; locale: string }>;
+}) {
+  const { id, locale } = await params;
+  const trip = getTripById(id);
+  if (!trip) return {};
+  const tTrips = await getTranslations({ locale, namespace: "Trips" });
+  const tMeta = await getTranslations({ locale, namespace: "Metadata" });
+  const title = tTrips(`${id}.title`);
+  return pageMetadata({
+    locale,
+    path: `/travels/${id}`,
+    title,
+    description: tMeta("pages.tripDesc", { title, count: trip.photos.length }),
+    image: trip.cover,
+  });
+}
+
+export default async function TripDetailPage({
   params, 
   searchParams 
 }: { 

@@ -1,6 +1,14 @@
 import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
+import { getTranslations } from "next-intl/server";
+import { pageMetadata } from "@/lib/seo";
 import { MuseWardrobe } from "@/components/muse-wardrobe";
+
+export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
+  const { locale } = await params;
+  const t = await getTranslations({ locale, namespace: "Wardrobe" });
+  return pageMetadata({ locale, path: "/wardrobe", title: t("pageTitle"), description: t("pageDesc") });
+}
 
 // 慕斯的衣橱（全站页，一期页面拆分 2026-12-05）：服装靠全站玩法解锁，
 // 展示与换装统一收口到这里；桌宠气泡的「换装」按钮只跳转到本页。
