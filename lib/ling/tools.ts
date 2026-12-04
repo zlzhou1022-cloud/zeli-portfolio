@@ -97,7 +97,7 @@ get_trip_detail: tool({
 description:
 "Full detail of one trip, incl. every photo's caption. Use for questions about a specific trip or photo. Unknown id returns not-found — never invent.",
 inputSchema: z.object({
-tripId: z.string().describe("The trip id, e.g. tohoku-feb-2026 (get ids from list_trips)"),
+tripId: z.string().describe("Trip id, e.g. tohoku-feb-2026 (get ids from list_trips)"),
 }),
 execute: async ({ tripId}) => {
 const trip = getTripById(tripId);
@@ -141,16 +141,16 @@ return { projects};
 
 recommend_trip: tool({
 description:
-"Recommend a trip by season/theme; server returns ranked candidates, you pick one and explain why. Use for where-to-go or seasonal recommendation asks.",
+"Recommend a trip by season/theme; server returns ranked candidates, you pick one and explain why.",
 inputSchema: z.object({
 season: z
 .enum(["spring", "summer", "autumn", "winter"])
 .optional()
-.describe("Season the visitor cares about, if any"),
+.describe("Season, if any"),
 theme: z
 .string()
 .optional()
-.describe("Theme keyword such as snow, festival, food, shrine — in any language"),
+.describe("Theme keyword, e.g. snow, festival, food, shrine"),
 }),
 execute: async ({ season, theme}) => {
 const scored = getAllTrips().map((trip) => {
@@ -200,7 +200,7 @@ return {
 candidates: [],
 exactMatch: false,
 allTrips: scored.map((s) => ({ title: s.title, date: s.date })),
-note: "No trip matches the requested season/theme at all. Tell the visitor honestly that there is no matching trip; you may name what does exist (allTrips) but never present an unrelated trip as a match.",
+note: "No trip matches. Say so honestly; you may name what exists (allTrips) but never present an unrelated trip as a match.",
 };
 }
 return {
@@ -213,10 +213,10 @@ note: "Candidates ranked by the server; pick the best one and explain why.",
 
 search_photos: tool({
 description:
-"Search ALL photos across every trip by keyword (captions, place/prefecture names, keywords, semantic tags). Use for photos of a specific subject/place/scene. Returns matches with direct links; empty means none — never invent a photo.",
+"Search ALL photos across every trip by keyword (captions, place/prefecture names, keywords, semantic tags). Returns matches with direct links; empty means none — never invent a photo.",
 inputSchema: z.object({
 query: z.string().describe("Keyword to search for, in any language, e.g. 海, 神社, sea, shrine, 桜島"),
-limit: z.number().optional().describe("Max results to return (default 5, max 10)"),
+limit: z.number().optional().describe("Max results (default 5, max 10)"),
 }),
 execute: async ({ query, limit}) => {
 // 规范化（NFKC+小写+去空格）抹平全半角/大小写差异；同义词组做跨语言扩展
@@ -251,7 +251,7 @@ g.forEach((term) => expanded.add(term));
 if (group.includes("温泉")) onsenTriggered = true;
 }
 }
-type Hit = { tripId: string; title: string; photo: number; caption: string; place: string; prefecture: string; matchedTerms: string[]; path: string; score: number; primary: boolean };
+type Hit = { tripId: string; title: string; photo: number; caption: string; place: string; prefecture: string; path: string; score: number; primary: boolean };
 const hits: Hit[] = [];
 for (const trip of getAllTrips()) {
 const m = MESSAGES[locale];
@@ -267,13 +267,12 @@ const fields: { text: string; weight: number}[] = [
 { text: tripTitle(locale, trip.id), weight: 1 },
 ];
 let score = 0;
-const matched = new Set<string>();
 for (const f of fields) {
 const hay = norm(f.text);
-if (hay.includes(q)) { score += f.weight; matched.add(query.trim()); }
-else if (tokens.length > 1 && tokens.some((tok) => tok.length >= 2 && hay.includes(tok))) { score += f.weight - 1; matched.add(query.trim()); }
+if (hay.includes(q)) { score += f.weight; }
+else if (tokens.length > 1 && tokens.some((tok) => tok.length >= 2 && hay.includes(tok))) { score += f.weight - 1; }
 for (const term of expanded) {
-if (term !== q && hay.includes(term)) { score += Math.max(f.weight - 1, 1); matched.add(term); break; }
+if (term !== q && hay.includes(term)) { score += Math.max(f.weight - 1, 1); break; }
 }
 }
 // 语义标签命中 = 照片本体就是所找的东西（如别府双地狱之于温泉），
@@ -282,7 +281,6 @@ let primary = false;
 if (onsenTriggered && photo.tags?.includes("onsen")) {
 score += 6;
 primary = true;
-matched.add("onsen");
 }
 if (score > 0) {
 hits.push({
@@ -292,7 +290,6 @@ photo: i + 1,
 caption,
 place: photo.place[locale] ?? photo.place.cn,
 prefecture: pref ? pref[locale] : photo.prefecture,
-matchedTerms: [...matched],
 path: `/${locale}/travels/${trip.id}?p=${i + 1}`,
 score,
 primary,
@@ -307,15 +304,15 @@ found: results.length > 0,
 results,
 note:
 results.length > 0
-? "These photos really exist on the site. Link the visitor to the exact photo with its path. Results with primary=true ARE the subject itself — present those first as the answer. Results without it only matched a word in a caption (e.g. an onsen egg in a dish, food steamed with onsen steam): present them afterwards, clearly framed as related extras, never as the subject itself."
-: "No photo matches. Tell the visitor honestly that there is no such photo in the albums; do not invent one.",
+? "These photos really exist; link each with its path. primary=true results ARE the subject — present first. Others only matched a word in a caption: present afterwards as related extras, never as the subject."
+: "No photo matches in the albums. Say so honestly; do not invent one.",
 };
 },
 }),
 
 navigate_to: tool({
 description:
-"Show a navigation card to an internal page (visitor clicks it; no auto-redirect). Valid: home, /profile, /lab, /games, /games/prefecture-game, /games/room, /games/garden, /travels, /travels/<tripId>, /guestbook. Still write a normal sentence about the page.",
+"Show a navigation card to an internal page (no auto-redirect). Valid: home, /profile, /lab, /games, /games/prefecture-game, /games/room, /games/garden, /travels, /travels/<tripId>, /guestbook.",
 inputSchema: z.object({
 path: z.string().describe("Internal path such as /travels/tohoku-feb-2026 or /profile"),
 }),
