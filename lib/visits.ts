@@ -144,6 +144,21 @@ async function getGeo(ip: string): Promise<IpGeo | null> {
   return geo;
 }
 
+// 留言板用：把提交者 IP 解析成与监控页同口径的地区展示串
+// （国家 · 一级行政区 · 城市，即 IP 定位的二级行政单位精度）。
+// 只返回地区文字，原始 IP 不出这个函数；解析失败/未知一律返回 null，
+// 调用方 fail-open（留言照常发布，只是不带地区）。
+export async function resolveIpRegion(ip: string): Promise<string | null> {
+  try {
+    const geo = await getGeo(ip);
+    if (!geo) return null;
+    const label = geoLabel(geo);
+    return label === "位置未知" ? null : label;
+  } catch {
+    return null;
+  }
+}
+
 // ---------- IP / CIDR 运算（给苹果专用代理出口清单做成员判定） ----------
 
 interface IpNum {

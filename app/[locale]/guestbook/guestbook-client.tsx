@@ -13,6 +13,7 @@ export interface Post {
   content: string;
   created_at: string;
   is_visible: boolean;
+  region?: string | null;
   reply_to_id?: string | null;
   reply_to_author?: string | null;
   reply_to_content?: string | null;
@@ -174,6 +175,11 @@ export function GuestbookClient({
                     <div className="text-[10px] tracking-wider uppercase text-stone-400 dark:text-stone-500 mt-0.5">
                       {new Date(post.created_at).toLocaleDateString(dateLocale, { year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}
                     </div>
+                    {post.region && (
+                      <div className="text-[10px] tracking-wider text-stone-400 dark:text-stone-500 mt-0.5">
+                        {post.region}
+                      </div>
+                    )}
                   </div>
                 </div>
                 <button onClick={() => handleReply(post)} className="text-xs tracking-wider uppercase font-medium text-stone-500 hover:text-stone-900 dark:hover:text-stone-100 transition-colors flex items-center gap-1.5 cursor-pointer">
