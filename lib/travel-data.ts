@@ -195,6 +195,25 @@ const trips: Trip[] = [
       { src: getImageUrl("hokuriku2025May/p16.jpg"), desc: "富山站附近的寿司", prefecture: "toyama", place: { cn: "富山县富山市", jp: "富山県富山市", en: "Toyama, Toyama" } },
     ]
   },
+  {
+    id: "chubu-mar-2025",
+    date: "2025-03-23",
+    title: "中部：名古屋城、伊势神宫与白鬚神社",
+    cover: getImageUrl("chubu2025Mar/p11.jpg"),
+    photos: [
+      { src: getImageUrl("chubu2025Mar/p01.jpg"), desc: "大须商店街的章鱼", prefecture: "aichi", place: { cn: "爱知县名古屋市", jp: "愛知県名古屋市", en: "Nagoya, Aichi" } },
+      { src: getImageUrl("chubu2025Mar/p02.jpg"), desc: "矢场猪排的灯笼", prefecture: "aichi", place: { cn: "爱知县名古屋市", jp: "愛知県名古屋市", en: "Nagoya, Aichi" } },
+      { src: getImageUrl("chubu2025Mar/p03.jpg"), desc: "花枝后的名古屋城", prefecture: "aichi", place: { cn: "爱知县名古屋市", jp: "愛知県名古屋市", en: "Nagoya, Aichi" } },
+      { src: getImageUrl("chubu2025Mar/p04.jpg"), desc: "鳗鱼饭三吃", prefecture: "aichi", place: { cn: "爱知县名古屋市", jp: "愛知県名古屋市", en: "Nagoya, Aichi" } },
+      { src: getImageUrl("chubu2025Mar/p05.jpg"), desc: "大内山牛乳", prefecture: "mie", place: { cn: "三重县", jp: "三重県", en: "Mie" } },
+      { src: getImageUrl("chubu2025Mar/p06.jpg"), desc: "伊势神宫的锦鲤", prefecture: "mie", place: { cn: "三重县伊势市", jp: "三重県伊勢市", en: "Ise, Mie" } },
+      { src: getImageUrl("chubu2025Mar/p07.jpg"), desc: "林间的叠石", prefecture: "mie", place: { cn: "三重县伊势市", jp: "三重県伊勢市", en: "Ise, Mie" } },
+      { src: getImageUrl("chubu2025Mar/p08.jpg"), desc: "伊势龙虾", prefecture: "mie", place: { cn: "三重县伊势市", jp: "三重県伊勢市", en: "Ise, Mie" } },
+      { src: getImageUrl("chubu2025Mar/p09.jpg"), desc: "年轮蛋糕", prefecture: "shiga", place: { cn: "滋贺县近江八幡市", jp: "滋賀県近江八幡市", en: "Omihachiman, Shiga" } },
+      { src: getImageUrl("chubu2025Mar/p10.jpg"), desc: "拉可莉娜草屋顶", prefecture: "shiga", place: { cn: "滋贺县近江八幡市", jp: "滋賀県近江八幡市", en: "Omihachiman, Shiga" } },
+      { src: getImageUrl("chubu2025Mar/p11.jpg"), desc: "白鬚神社湖中鸟居", prefecture: "shiga", place: { cn: "滋贺县高岛市", jp: "滋賀県高島市", en: "Takashima, Shiga" } },
+    ]
+  },
 ];
 
 export const getAllTrips = () => {
