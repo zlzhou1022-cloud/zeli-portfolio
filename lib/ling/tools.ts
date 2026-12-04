@@ -192,7 +192,9 @@ score,
 reasons,
 };
 });
-scored.sort((a, b) => b.score - a.score);
+// 同分候选用随机次序打破平局（2026-12-05）：否则日期降序会让东北在冬季同分时永远排第一，慕斯每次都推它。
+const tieJitter = new Map(scored.map((s) => [s, Math.random()]));
+scored.sort((a, b) => b.score - a.score || (tieJitter.get(a) ?? 0) - (tieJitter.get(b) ?? 0));
 const matched = scored.filter((s) => s.score > 0);
 if (matched.length === 0) {
 // 空结果纪律：不许把不相关的游记当匹配递出去；只给全量简表供她如实说明。
