@@ -13,7 +13,6 @@ import {
   OUTFIT_LIFT_SCALE,
   poseSrc,
   getCurrentOutfit,
-  setCurrentOutfit,
   outfitStatus,
   wasToasted,
   markToasted,
@@ -50,7 +49,7 @@ import { recordMemory } from "@/lib/memories";
 //   两只小手）；点一下回到原位。停靠中不轮换待机姿势、不打盹、不弹气泡。
 // - 时装库（站长 2026-11-14）：套装靠成就解锁（运动装=小游戏单局 ≥300 分、
 //   学生制服=猜县答对 1 个、和风袴装=留言板留言、旅行装=集章 47/47），判定
-//   与姿势路径都在 lib/outfit.ts；气泡里「换装」开面板换装，桌宠/小游戏/
+//   与姿势路径都在 lib/outfit.ts；气泡里「换装」跳转全站衣橱页换装，桌宠/小游戏/
 //   猜县头像三处共用同一穿着（muse_outfit + muse:outfit-changed 事件同步）；
 //   新解锁时她冒泡提示一次（muse:progress 事件触发检查）。
 // - 点 × 藏起后，再打开聊天窗她会回来（ling:chat-opened）。
@@ -185,10 +184,9 @@ export function LingMascot() {
   const [dock, setDock] = useState<"left" | "right" | "bottom" | null>(null);
   const [entering, setEntering] = useState(false);
   const [leaving, setLeaving] = useState(false);
-  // 时装库：当前套装、换装面板开关、解锁提示台词（优先于页面台词显示）、
+  // 时装库：当前套装、解锁提示台词（优先于页面台词显示）、
   // 当前套装探头图的实测宽高比（停靠尺寸数学按图比例算，逐套不同）
   const [outfit, setOutfit] = useState<OutfitId>("default");
-  const [wardrobeOpen, setWardrobeOpen] = useState(false);
   const [toastLine, setToastLine] = useState<string | null>(null);
   // 解锁庆祝：彩带碎片 + 顶部横幅（与气泡报喜同时触发，6.5 秒后自动散场）
   const [celebration, setCelebration] = useState<{ id: OutfitId; pieces: ConfettiPiece[] } | null>(null);
@@ -402,7 +400,7 @@ export function LingMascot() {
       setTimeout(() => checkUnlockToasts(), 900);
     };
     window.addEventListener("ling:chat-opened", revive);
-    // 时装库同步：别处（换装面板/小游戏/猜县）改了穿着或成就进度，这里跟上
+    // 时装库同步：别处（衣橱页/小游戏/猜县）改了穿着或成就进度，这里跟上
     const onOutfitChanged = () => setOutfit(getCurrentOutfit());
     const onProgress = () => checkUnlockToasts();
     window.addEventListener("muse:outfit-changed", onOutfitChanged);
@@ -656,7 +654,6 @@ export function LingMascot() {
     touch();
     if (bubbleOpen) {
       setBubbleOpen(false);
-      setWardrobeOpen(false);
       setToastLine(null);
       return;
     }
@@ -854,11 +851,11 @@ export function LingMascot() {
 
   // 气泡防溢出（站长 2026-11-14 深夜验收：她在页面边缘时点开气泡会被切掉，
   // 必须拖到中间才能看全）：横向右溢出时整体左移钳回屏内（两侧留 8px）；
-  // 纵向按内容估高决定朝上/朝下开（普通台词约 200，换装面板约 500），
+  // 纵向按内容估高（普通台词约 200）决定朝上/朝下开，
   // 上方放不下且下方更宽敞就朝下开，不再用写死的 330 一刀切。
-  const bubbleW = Math.min(wardrobeOpen ? 288 : 240, vis.w - 48);
+  const bubbleW = Math.min(240, vis.w - 48);
   const bubbleLeft = Math.max(vis.x + 8 - renderX, Math.min(0, vis.x + vis.w - 8 - bubbleW - renderX));
-  const estBubbleH = wardrobeOpen ? 500 : 200;
+  const estBubbleH = 200;
   const roomAbove = renderY - vis.y;
   const roomBelow = vis.y + vis.h - (renderY + petH);
   const bubbleBelow = roomAbove < estBubbleH + 12 && roomBelow > roomAbove;
@@ -871,11 +868,12 @@ export function LingMascot() {
     // 制服+袴装同时待报时，旧逻辑只报一套、另一套被无声吞掉）
     setTimeout(() => checkUnlockToasts(), 400);
   };
+  // 换装已拆到全站衣橱页（2026-12-05 一期页面拆分）：气泡按钮只跳转，不再内嵌列表
   const goWardrobe = () => {
     dismissCelebration();
     touch();
-    setBubbleOpen(true);
-    setWardrobeOpen(true);
+    setBubbleOpen(false);
+    if (pathname !== `/${locale}/wardrobe`) router.push(`/${locale}/wardrobe`);
   };
 
   return (
@@ -961,98 +959,12 @@ export function LingMascot() {
       <div className="relative w-[128px] h-[152px] min-[480px]:w-[144px] min-[480px]:h-[168px]">
         {bubbleOpen && !dragging && (
           <div
-            style={{
-              left: bubbleLeft,
-              // 换装面板很高：上下都放不下时按较宽一侧限高、面板内滚动，
-              // 保证整个对话框始终在屏内（站长 2026-11-14 深夜要求）
-              maxHeight: wardrobeOpen ? Math.max(roomAbove, roomBelow) - 16 : undefined,
-            }}
-            className={`absolute z-20 overflow-y-auto ${wardrobeOpen ? "w-72" : "w-60"} max-w-[calc(100vw-3rem)] rounded-2xl border border-stone-200 dark:border-stone-700 bg-white dark:bg-stone-900 shadow-xl p-3.5 ${
+            style={{ left: bubbleLeft }}
+            className={`absolute z-20 overflow-y-auto w-60 max-w-[calc(100vw-3rem)] rounded-2xl border border-stone-200 dark:border-stone-700 bg-white dark:bg-stone-900 shadow-xl p-3.5 ${
               bubbleBelow ? "top-full mt-2" : "bottom-full mb-1"
             }`}
           >
-            {wardrobeOpen ? (
-              <div>
-                <div className="flex items-center justify-between">
-                  <p className="text-sm font-semibold text-stone-900 dark:text-stone-50">{tw("title")}</p>
-                  <button
-                    onClick={() => setWardrobeOpen(false)}
-                    aria-label={t("closeBubble")}
-                    className="px-1.5 text-sm text-stone-400 cursor-pointer hover:text-stone-700 dark:hover:text-stone-200 transition-colors"
-                  >
-                    ×
-                  </button>
-                </div>
-                <p className="mt-1 text-[11px] leading-relaxed text-stone-500 dark:text-stone-400">{tw("hint")}</p>
-                <div className="mt-2.5 space-y-2">
-                  {OUTFIT_ORDER.map((id) => {
-                    const st = outfitStatus(id);
-                    const ready = OUTFIT_READY.includes(id);
-                    const wearing = outfit === id;
-                    return (
-                      <div
-                        key={id}
-                        className="flex items-center gap-2.5 rounded-xl border border-stone-200 dark:border-stone-700 p-2"
-                      >
-                        <span className="relative block h-12 w-9 shrink-0">
-                          {/* eslint-disable-next-line @next/next/no-img-element */}
-                          <img
-                            src={ready ? poseSrc(id, "look") : `/muse-pet/${id}/preview.webp`}
-                            alt=""
-                            className="h-12 w-9 object-cover object-top"
-                            style={!st.unlocked ? { filter: "brightness(0)" } : undefined}
-                            onError={(e) => {
-                              // 图还没上线的套装：缩略图回落默认装，别露破图（未解锁时滤镜会把它一并涂黑）
-                              const el = e.currentTarget;
-                              const fallback = poseSrc("default", "look");
-                              if (!el.src.endsWith(fallback)) el.src = fallback;
-                            }}
-                          />
-                          {!st.unlocked && (
-                            <span
-                              className="absolute inset-0 flex items-center justify-center text-xl font-bold text-amber-300 drop-shadow-[0_1px_2px_rgba(0,0,0,0.7)]"
-                              aria-hidden
-                            >
-                              ?
-                            </span>
-                          )}
-                        </span>
-                        <div className="min-w-0 flex-1">
-                          <p className="text-xs font-medium text-stone-800 dark:text-stone-100">{tw(`names.${id}`)}</p>
-                          <p className="text-[11px] leading-snug text-stone-500 dark:text-stone-400">
-                            {tw(`conditions.${id}`)}
-                            {!st.unlocked && st.progress.target
-                              ? ` · ${tw("progress", { value: st.progress.value ?? 0, target: st.progress.target })}`
-                              : ""}
-                          </p>
-                        </div>
-                        {wearing ? (
-                          <span className="shrink-0 rounded-full bg-emerald-100 dark:bg-emerald-900/50 text-emerald-700 dark:text-emerald-300 px-2 py-1 text-[11px] font-medium">
-                            {tw("wearing")}
-                          </span>
-                        ) : st.unlocked && ready ? (
-                          <button
-                            onClick={() => setCurrentOutfit(id)}
-                            className="shrink-0 rounded-full bg-rose-500 text-white px-2.5 py-1 text-[11px] font-medium cursor-pointer hover:bg-rose-600 transition-colors"
-                          >
-                            {tw("wear")}
-                          </button>
-                        ) : st.unlocked ? (
-                          <span className="shrink-0 rounded-full bg-stone-100 dark:bg-stone-800 text-stone-500 dark:text-stone-400 px-2 py-1 text-[11px]">
-                            {tw("preparing")}
-                          </span>
-                        ) : (
-                          <span className="shrink-0 px-1 text-xs" aria-hidden>
-                            🔒
-                          </span>
-                        )}
-                      </div>
-                    );
-                  })}
-                </div>
-              </div>
-            ) : (
-              <>
+            <>
                 <p className="text-sm leading-relaxed text-stone-800 dark:text-stone-100">
                   {toastLine ?? pageLine ?? lines[lineIdx] ?? lines[0] ?? ""}
                 </p>
@@ -1076,7 +988,7 @@ export function LingMascot() {
                     {t("roomCta")}
                   </button>
                   <button
-                    onClick={() => setWardrobeOpen(true)}
+                    onClick={goWardrobe}
                     className="border border-rose-300 text-rose-600 dark:text-rose-300 px-3 py-1.5 text-xs font-medium cursor-pointer hover:bg-rose-50 dark:hover:bg-rose-950 transition-colors"
                   >
                     {t("wardrobeCta")}
@@ -1097,8 +1009,7 @@ export function LingMascot() {
                 >
                   {t("dismiss")}
                 </button>
-              </>
-            )}
+            </>
           </div>
         )}
 

@@ -5,7 +5,7 @@
 //   Economy    —— 签到/奖励/购买（事件点调用，带日期标记防重复领取）
 //   Activity   —— 活动状态机转移与自动行为选择（纯函数，组件执行）
 // 家具的画面配置（图层/锚点）也在本文件 FURNITURE 里——那是资产配置不是存档；
-// 访客存档只记家具 ID（owned），不存任何图片路径。
+// 访客存档记家具等级（levels）与展示等级（display），owned 为派生值，不存图片路径。
 // 原则：状态只让他更想回来、永不惩罚；亲密度永不衰减；衰减下限 15 不见底。
 
 import type { OutfitId } from "@/lib/outfit";
@@ -14,6 +14,8 @@ import { isOwnerMode } from "@/lib/owner";
 // ---------------------------------------------------------------- State
 
 export const ROOM_KEY = "muse_room_v1";
+/** 一期等级化迁移前，老存档原 JSON 的备份键（只写一次，防丢档） */
+export const ROOM_BACKUP_KEY = "muse_room_v1_backup";
 
 export type FurnitureId = "rug" | "bookshelf" | "desk" | "plant";
 export type SlotId = "rug" | "shelf" | "desk" | "corner";
@@ -27,7 +29,14 @@ export interface RoomSave {
   energy: number;
   /** 亲密度经验（等级由 xp 现算，永不衰减） */
   intimacyXp: number;
+  /** owned 是派生值（level>=1 即拥有，syncOwned 维护），存字段只为兼容老读者 */
   owned: FurnitureId[];
+  /** 家具等级（逐槽位独立升级线，1–4；一期 2026-12-05 定稿） */
+  levels: Partial<Record<FurnitureId, number>>;
+  /** 各槽位当前展示的外观等级（≤ levels，可免费切回任意已达等级） */
+  display: Partial<Record<FurnitureId, number>>;
+  /** 新手装修基金（一次性 +120 星）是否已领取，新老存档各一次 */
+  fundClaimed: boolean;
   snacks: number;
   welcomed: boolean;
   /** 上次结算时刻（ms）；只进不退 */
@@ -51,6 +60,9 @@ export function defaultSave(now: number): RoomSave {
     energy: 90,
     intimacyXp: 0,
     owned: [],
+    levels: {},
+    display: {},
+    fundClaimed: false,
     snacks: 1,
     welcomed: false,
     lastSeen: now,
@@ -73,10 +85,49 @@ export function loadSave(now: number): RoomSave {
     const parsed = JSON.parse(raw) as Partial<RoomSave>;
     if (parsed.version !== 1) return defaultSave(now);
     // 与默认值合并：老存档缺新字段时不崩
-    return { ...defaultSave(now), ...parsed } as RoomSave;
+    const save = { ...defaultSave(now), ...parsed } as RoomSave;
+    // 一期迁移（2026-12-05 定稿）：家具等级化。老存档没有 levels —— 先把原
+    // JSON 备份一份（只写一次），再把 owned 无损映射为 Lv1；此后 owned 只是
+    // 派生值（level>=1），由 syncOwned 统一维护，不再单独写入逻辑。
+    if (parsed.levels === undefined) {
+      try {
+        if (!localStorage.getItem(ROOM_BACKUP_KEY)) {
+          localStorage.setItem(ROOM_BACKUP_KEY, raw);
+        }
+      } catch {
+        /* 备份失败不挡迁移 */
+      }
+      save.levels = {};
+      save.display = {};
+      for (const id of save.owned) {
+        if (FURNITURE[id]) {
+          save.levels[id] = 1;
+          save.display[id] = 1;
+        }
+      }
+    }
+    // 等级/展示值域收口（防手改存档写出界值）
+    save.levels = { ...save.levels };
+    save.display = { ...save.display };
+    for (const id of FURNITURE_SLOTS) {
+      const lv = save.levels[id];
+      if (lv === undefined) continue;
+      const clamped = Math.min(MAX_LEVEL, Math.max(1, Math.floor(lv)));
+      save.levels[id] = clamped;
+      const d = save.display[id];
+      save.display[id] =
+        d === undefined ? clamped : Math.min(clamped, Math.max(1, Math.floor(d)));
+    }
+    syncOwned(save);
+    return save;
   } catch {
     return defaultSave(now);
   }
+}
+
+/** owned 派生维护：等级 ≥1 的槽位即拥有（顺序按家具城陈列序） */
+export function syncOwned(save: RoomSave): void {
+  save.owned = FURNITURE_SLOTS.filter((id) => (save.levels[id] ?? 0) >= 1);
 }
 
 export function persistSave(save: RoomSave) {
@@ -190,9 +241,68 @@ export function claimQuizStar(save: RoomSave, now: number): boolean {
 
 export function buyFurniture(save: RoomSave, id: FurnitureId): boolean {
   const item = FURNITURE[id];
-  if (!item || save.owned.includes(id) || save.stars < item.price) return false;
+  if (!item || furnitureLevel(save, id) >= 1 || save.stars < item.price) return false;
   save.stars -= item.price;
-  save.owned.push(id);
+  save.levels[id] = 1;
+  save.display[id] = 1;
+  syncOwned(save);
+  return true;
+}
+
+/** 家具最高等级（Lv1 原木 → Lv2 胡桃 → Lv3 奶油法式 → Lv4 星空限定） */
+export const MAX_LEVEL = 4;
+
+/** 逐级升级差价（三步同价；全线升满总消费 270 星，一期定稿） */
+export const UPGRADE_COST: Record<FurnitureId, number> = {
+  rug: 5,
+  plant: 8,
+  bookshelf: 10,
+  desk: 17,
+};
+
+/** 某槽位的真实等级（0 = 未拥有）；站长模式不走这里，用 effectiveLevel */
+export function furnitureLevel(save: RoomSave, id: FurnitureId): number {
+  return save.levels[id] ?? 0;
+}
+
+/** 有效等级：站长模式视为全槽位 Lv4（只读覆盖，不写回存档） */
+export function effectiveLevel(save: RoomSave, id: FurnitureId): number {
+  return isOwnerMode() ? MAX_LEVEL : furnitureLevel(save, id);
+}
+
+/** 当前展示的外观等级（0 = 未拥有）；未单独设置过时跟随最高等级 */
+export function displayLevel(save: RoomSave, id: FurnitureId): number {
+  const lv = effectiveLevel(save, id);
+  if (lv < 1) return 0;
+  const d = save.display[id];
+  return d === undefined ? lv : Math.min(lv, Math.max(1, d));
+}
+
+/** 逐槽位升级一档：只付差价、只换外观；升级后展示自动跟上新等级 */
+export function upgradeFurniture(save: RoomSave, id: FurnitureId): boolean {
+  const lv = furnitureLevel(save, id);
+  if (lv < 1 || lv >= MAX_LEVEL) return false;
+  const cost = UPGRADE_COST[id];
+  if (save.stars < cost) return false;
+  save.stars -= cost;
+  save.levels[id] = lv + 1;
+  save.display[id] = lv + 1;
+  return true;
+}
+
+/** 免费切回任意已达等级的外观（等级与展示分离，切换不降级不收费） */
+export function setDisplayLevel(save: RoomSave, id: FurnitureId, lv: number): boolean {
+  if (lv < 1 || lv > furnitureLevel(save, id)) return false;
+  save.display[id] = lv;
+  return true;
+}
+
+/** 新手装修基金：一次性 +120 星，与欢迎礼分开记；新老存档各可领一次 */
+export const FUND_STARS = 120;
+export function claimFund(save: RoomSave): boolean {
+  if (save.fundClaimed) return false;
+  save.fundClaimed = true;
+  save.stars += FUND_STARS;
   return true;
 }
 
@@ -357,8 +467,10 @@ export interface FurnitureDef {
   intimacyXp: number;
   /** 场景里的摆放（百分比坐标，针对 1920×1200 底板构图） */
   place: { cx: number; bottom: number; h: number };
-  /** 她互动时的图层组合（同一画布坐标，见 muse-room 资产规范） */
+  /** 她互动时的图层组合（同一画布坐标，见 muse-room 资产规范）——这是 Lv1 的图 */
   layers?: { alone: string[]; withHer: string[] };
+  /** 高等级外观的图层（按等级键；二期补图时只往这里加数据，渲染走 furnitureLayers） */
+  layersByLevel?: Partial<Record<number, { alone: string[]; withHer: string[] }>>;
   /** 走到哪个点开始互动（场景百分比坐标：x 中心、feet 落地线） */
   anchor: { x: number; feet: number };
 }
@@ -426,6 +538,37 @@ export const FURNITURE: Record<FurnitureId, FurnitureDef> = {
 
 export const FURNITURE_ORDER: FurnitureId[] = ["rug", "bookshelf", "desk"];
 
+/** 全部家具槽位（家具城/图鉴的陈列序：一期定稿 rug/plant/shelf/desk） */
+export const FURNITURE_SLOTS: FurnitureId[] = ["rug", "plant", "bookshelf", "desk"];
+
+/**
+ * 美术回落（数据驱动）：每个槽位声明「已有图的等级」。二期补图时只改这里
+ * 与 layersByLevel，逻辑不动。渲染等级 = 不高于展示等级的最高有图等级；
+ * 等级/价格/图鉴点亮永远按真实等级走，不受回落影响。
+ */
+export const FURNITURE_ART_LEVELS: Record<FurnitureId, number[]> = {
+  rug: [1],
+  plant: [1],
+  bookshelf: [1],
+  desk: [1],
+};
+
+export function artLevelFor(save: RoomSave, id: FurnitureId): number {
+  const disp = displayLevel(save, id);
+  const arts = FURNITURE_ART_LEVELS[id];
+  let best = arts[0] ?? 1;
+  for (const a of arts) if (a <= disp && a > best) best = a;
+  return best;
+}
+
+/** 取某等级的图层组：该等级没单独图时用 Lv1 的 layers（与 ART_LEVELS 声明对应） */
+export function furnitureLayers(
+  def: FurnitureDef,
+  level: number,
+): { alone: string[]; withHer: string[] } | undefined {
+  return def.layersByLevel?.[level] ?? def.layers;
+}
+
 // ------------------------------------------- 分时装互动人物层（2026-11-16 补齐）
 // 其他时装的互动图：以默认装合体图为底只换装、只拆人物层，家具层与默认装共用
 // 同一批文件——家具的外观与位置不随时装改变。文件：/muse-room/<时装>/<stem>-char.webp。
@@ -449,9 +592,14 @@ export function hasRoomCharLayer(outfit: OutfitId, fid: FurnitureId): boolean {
 }
 
 /** 她互动时的图层组：默认组合里以 -char.webp 结尾的就是人物层，按时装替换它，
-    其余条目（家具层）原样共用——家具不动。 */
-export function roomWithHerLayers(def: FurnitureDef, outfit: OutfitId): string[] {
-  const base = def.layers?.withHer ?? [];
+    其余条目（家具层）原样共用——家具不动。layers 缺省取 Lv1 图层组，
+    高等级外观由调用方先 furnitureLayers(artLevel) 解析后传入。 */
+export function roomWithHerLayers(
+  def: FurnitureDef,
+  outfit: OutfitId,
+  layers?: { alone: string[]; withHer: string[] },
+): string[] {
+  const base = (layers ?? def.layers)?.withHer ?? [];
   if (outfit === "default" || !OUTFITS_WITH_ROOM_CHAR.has(outfit)) return base;
   const stem = CHAR_STEM[def.id];
   if (!stem) return base;
