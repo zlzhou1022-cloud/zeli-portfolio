@@ -142,5 +142,56 @@ const rawBytes = new TextEncoder().encode(canonicalBundleString(fixture)).length
 console.log(`[SAVE CODE] typical fixture: raw ${rawBytes} bytes → code ${code.length} chars`);
 console.log(code);
 
+// 9) 验收事故回归（2026-12-05 实点验收）：验收方从页面读到的码恰好 100 字符，
+//    粘贴后报 bad_checksum，一度被误判为「站点生成的码过不了自家校验」。
+//    事后查明：这串码是一份真实长码被读取环节截断到 100 字符的前缀——其载荷
+//    解压后正是 canonical bundle JSON 的开头（{"v":1,"d":[["muse_guestbook_posted"…），
+//    站点编解码本身无分叉（同日在生产站用真实浏览器复验全链路通过）。
+//    本用例把这串原文钉死：截断码必须被 bad_checksum 拦下，绝不许静默解开。
+const ACCEPTANCE_TRUNCATED =
+  "MS1-FF5S-E5RC-HIYS-YITE-EI5F-WWZC-NV2X-GZK7-M52W-K43U-MJXW-6227-OBXX-G5DF-MQRC-YIRR-EJOS-ZBAA-DYMG-2";
+ok("acceptance fixture is exactly 100 chars", ACCEPTANCE_TRUNCATED.length === 100);
+const rAcc = decodeSaveCode(ACCEPTANCE_TRUNCATED);
+ok(
+  "acceptance truncated code rejected as bad_checksum",
+  !rAcc.ok && rAcc.reason === "bad_checksum",
+  rAcc.ok ? "居然解开了" : rAcc.reason,
+);
+
+// 10) 截断性质：完整码的任何前缀截断都不许解开（防「读一半的码」被当成有效存档）
+for (const n of [100, 200, 400, Math.floor(code.length / 2)]) {
+  if (n >= code.length) continue;
+  const r = decodeSaveCode(code.slice(0, n));
+  ok(`prefix truncated at ${n} rejected`, !r.ok, r.ok ? "居然解开了" : r.reason);
+}
+
+// 11) 同源守卫：页面编码端与校验端必须共用 lib/save-code-codec.mjs 同一份实现。
+//     lib/save-code.ts 只能从 codec 导入编解码；base32 字母表字面量只许出现在
+//     codec 本体（lib/components/app 范围内），防止日后有人再写一份分叉实现。
+import { readFileSync, readdirSync } from "node:fs";
+const repoRoot = new URL("../", import.meta.url);
+const saveCodeTs = readFileSync(new URL("lib/save-code.ts", repoRoot), "utf8");
+ok(
+  "lib/save-code.ts imports codec from ./save-code-codec.mjs",
+  /from\s+["']\.\/save-code-codec\.mjs["']/.test(saveCodeTs),
+);
+const B32_LITERAL = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
+const offenders = [];
+const walk = (dirUrl) => {
+  for (const ent of readdirSync(dirUrl, { withFileTypes: true })) {
+    const child = new URL(ent.name + (ent.isDirectory() ? "/" : ""), dirUrl);
+    if (ent.isDirectory()) {
+      if (ent.name === "node_modules" || ent.name === ".next") continue;
+      walk(child);
+    } else if (/\.(ts|tsx|js|jsx|mjs)$/.test(ent.name)) {
+      const p = child.pathname;
+      if (p.endsWith("lib/save-code-codec.mjs")) continue;
+      if (readFileSync(child, "utf8").includes(B32_LITERAL)) offenders.push(p);
+    }
+  }
+};
+for (const top of ["lib/", "components/", "app/"]) walk(new URL(top, repoRoot));
+ok("no forked base32 implementation outside codec", offenders.length === 0, offenders.join(", "));
+
 console.log(failures === 0 ? "[SAVE CODE] ALL OK" : `[SAVE CODE] ${failures} FAILURE(S)`);
 process.exit(failures === 0 ? 0 : 1);
