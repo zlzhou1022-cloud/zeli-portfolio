@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { useTranslations } from "next-intl";
+import Link from "next/link";
+import { useLocale, useTranslations } from "next-intl";
 import { getCurrentOutfit, poseSrc, type OutfitId } from "@/lib/outfit";
 import { loadSave } from "@/lib/room";
 import { isOwnerMode } from "@/lib/owner";
@@ -12,7 +13,6 @@ import {
   SPECIES_ORDER,
   type GardenSave,
   type SpeciesId,
-  buySeed,
   claimGift,
   gardenerUnlocked,
   harvest,
@@ -43,6 +43,7 @@ function pick<T>(arr: T[]): T {
 
 export function MuseGarden() {
   const t = useTranslations("Garden");
+  const locale = useLocale();
   const [garden, setGarden] = useState<GardenSave | null>(null);
   const [stars, setStars] = useState(0);
   const [outfit, setOutfit] = useState<OutfitId>("default");
@@ -129,15 +130,6 @@ export function MuseGarden() {
     setNotice(t("waterAllDone", { count: res.watered }));
     setLine(pick(t.raw(res.bloomed > 0 ? "lines.bloom" : "lines.water") as string[]));
     if (res.bloomed > 0) recordMemory("first_bloom", "bloom", nowMs());
-  };
-
-  const onBuy = (sp: SpeciesId) => {
-    if (buySeed(sp)) {
-      refresh();
-      setNotice("");
-    } else {
-      setNotice(t("notEnough"));
-    }
   };
 
   const onPlant = (idx: number, sp: SpeciesId) => {
@@ -299,53 +291,28 @@ export function MuseGarden() {
         )}
       </div>
 
-      {/* 种子店 */}
-      <div className="rounded-xl border border-stone-200 dark:border-stone-800 p-4 bg-white/60 dark:bg-stone-900/40">
-        <h3 className="text-sm font-semibold text-stone-700 dark:text-stone-200 mb-3">{t("shopTitle")}</h3>
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-          {SPECIES_ORDER.map((sp) => (
-            <div key={sp} className="rounded-lg border border-stone-200 dark:border-stone-800 p-3 text-center">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={stageSrc(sp, 4)} alt="" className="h-20 w-auto mx-auto" draggable={false} />
-              <p className="text-sm font-medium text-stone-700 dark:text-stone-200 mt-2">
-                {t(`speciesNames.${sp}`)}
-                {SPECIES[sp].seasonal && <span className="ml-1 text-[10px] align-middle rounded-full bg-rose-100 dark:bg-rose-900/50 text-rose-500 px-1.5 py-0.5">{t("seasonal")}</span>}
-              </p>
-              <p className="text-xs text-stone-400">{t("seedOwned", { count: garden.seeds[sp] })}</p>
-              <button
-                type="button"
-                onClick={() => onBuy(sp)}
-                className="mt-2 rounded-full bg-emerald-500 hover:bg-emerald-600 text-white px-3 py-1 text-xs font-medium transition-colors"
-              >
-                {t("buySeed")} · {isOwnerMode() ? "∞" : `${SPECIES[sp].price}★`}
-              </button>
-            </div>
-          ))}
-        </div>
+      {/* 种子商店 / 收藏图鉴入口卡（2026-12-05 改造：买种子拆到商店页、图鉴并入 /collection，动线与小屋一致） */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <Link
+          href={`/${locale}/games/garden/shop`}
+          className="block rounded-xl border border-stone-200 dark:border-stone-800 p-4 bg-[#faf6ec] dark:bg-stone-900/40 hover:border-emerald-300 dark:hover:border-emerald-700 transition-colors"
+        >
+          <p className="font-serif text-lg text-stone-900 dark:text-stone-100">🌱 {t("shopCardTitle")}</p>
+          <p className="mt-1 text-sm text-stone-500 dark:text-stone-400 font-light leading-relaxed">{t("shopCardDesc")}</p>
+          <p className="mt-2 text-sm font-medium text-emerald-600 dark:text-emerald-400">{t("shopCardCta")} →</p>
+        </Link>
+        <Link
+          href={`/${locale}/collection`}
+          className="block rounded-xl border border-stone-200 dark:border-stone-800 p-4 bg-[#faf6ec] dark:bg-stone-900/40 hover:border-rose-300 dark:hover:border-rose-700 transition-colors"
+        >
+          <p className="font-serif text-lg text-stone-900 dark:text-stone-100">📖 {t("albumCardTitle")}</p>
+          <p className="mt-1 text-sm text-stone-500 dark:text-stone-400 font-light leading-relaxed">{t("albumCardDesc")}</p>
+          <p className="mt-2 text-sm font-medium text-rose-500 dark:text-rose-400">{t("albumCardCta")} →</p>
+        </Link>
       </div>
-
-      {/* 图鉴与里程碑 */}
-      <div className="rounded-xl border border-stone-200 dark:border-stone-800 p-4 bg-white/60 dark:bg-stone-900/40">
-        <h3 className="text-sm font-semibold text-stone-700 dark:text-stone-200 mb-3">{t("albumTitle")}</h3>
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-          {SPECIES_ORDER.map((sp) => {
-            const rec = garden.album[sp];
-            return (
-              <div key={sp} className={`rounded-lg border border-stone-200 dark:border-stone-800 p-3 text-center ${rec ? "" : "opacity-50"}`}>
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={stageSrc(sp, 4)} alt="" className={`h-16 w-auto mx-auto ${rec ? "" : "grayscale"}`} draggable={false} />
-                <p className="text-sm text-stone-700 dark:text-stone-200 mt-1">{t(`speciesNames.${sp}`)}</p>
-                <p className="text-xs text-stone-400">
-                  {rec ? t("albumCount", { count: rec.count, first: rec.first }) : t("albumEmpty")}
-                </p>
-              </div>
-            );
-          })}
-        </div>
-        <p className="text-xs text-stone-400 mt-3">
-          {t("potsProgress", { have: potCount(garden.totalHarvests), count: garden.totalHarvests })}
-        </p>
-      </div>
+      <p className="text-xs text-stone-400">
+        {t("potsProgress", { have: potCount(garden.totalHarvests), count: garden.totalHarvests })}
+      </p>
 
       {/* 规则 */}
       <div className="rounded-xl border border-stone-200 dark:border-stone-800 p-4 bg-white/60 dark:bg-stone-900/40">

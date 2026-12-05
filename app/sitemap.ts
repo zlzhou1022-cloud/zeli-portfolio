@@ -17,6 +17,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     "/games/room",
     "/games/room/furniture",
     "/games/garden",
+    "/games/garden/shop",
     "/games/prefecture-game",
     "/wardrobe",
     "/collection",

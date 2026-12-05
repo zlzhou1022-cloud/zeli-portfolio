@@ -645,7 +645,8 @@
       "school": "学生制服",
       "hakama": "和风袴装",
       "travel": "旅行装",
-      "gardener": "园丁装"
+      "gardener": "园丁装",
+      "christmas": "圣诞装"
     },
     "conditions": {
       "default": "一开始就拥有的衣服",
@@ -653,14 +654,16 @@
       "school": "在猜县游戏里答对 1 个县",
       "hakama": "在留言板留一次言",
       "travel": "把相册里有照片的县全部答对",
-      "gardener": "在室内花园累计收获 6 朵花"
+      "gardener": "在室内花园累计收获 6 朵花",
+      "christmas": "每年 11 月到次年 1 月限定开放，季节内自动解锁"
     },
     "unlockLines": {
       "sport": "新时装解锁啦！是运动装——去衣橱就能换上！",
       "school": "新时装解锁啦！是学生制服——去衣橱就能换上！",
       "hakama": "新时装解锁啦！是和风袴装——去衣橱就能换上！",
       "travel": "新时装解锁啦！是旅行装——去衣橱就能换上！",
-      "gardener": "新时装解锁啦！是园丁装——亲手种的花开满 6 朵的纪念！去衣橱就能换上！"
+      "gardener": "新时装解锁啦！是园丁装——亲手种的花开满 6 朵的纪念！去衣橱就能换上！",
+      "christmas": "圣诞装来了！11 月到 1 月限定——去衣橱就能换上！"
     },
     "unlockPendingLine": "新时装解锁啦！是{name}——这套的图还在赶制中，做好了就能换上！"
   },
@@ -1013,7 +1016,7 @@
   },
   "Collection": {
     "pageTitle": "收藏图鉴",
-    "pageDesc": "慕斯的家具和服装收集册。点亮的都是你陪她一点点攒下的；还没点亮的，旁边写着怎么解锁。",
+    "pageDesc": "慕斯的家具、服装和植物收集册。点亮的都是你陪她一点点攒下的；还没点亮的，旁边写着怎么解锁。",
     "backRoom": "回慕斯的小屋",
     "progressLabel": "总完成度",
     "progressText": "已点亮 {done} / {total}",
@@ -1021,7 +1024,10 @@
     "outfitSection": "服装",
     "unlockBuy": "在家具城买下它（{price} 星）",
     "unlockUpgrade": "在家具城把{name}升级到 Lv.{level}（{price} 星）",
-    "levelLabel": "Lv.{level} · {name}"
+    "levelLabel": "Lv.{level} · {name}",
+    "plantSection": "植物",
+    "plantPrice": "种子 {price} 星",
+    "plantUnlock": "在种子商店买下种子，种下并收获一次"
   },
   "SaveCode": {
     "title": "存档码",
@@ -1054,7 +1060,7 @@
     "tapHint": "点一盆花，可以给它浇水、种新种子，或者收获开好的花。",
     "chooseSeed": "给这只空盆种点什么？",
     "seedOwned": "种子 ×{count}",
-    "noSeedHint": "没有种子的话，先在下面的种子店买几颗。",
+    "noSeedHint": "没有种子的话，先去种子商店买几颗。",
     "water": "浇水",
     "wateredToday": "这盆今天已经浇过啦，明天再来。",
     "waterAll": "给所有花浇水",
@@ -1079,13 +1085,15 @@
       "忘浇也没事：花停在原地等你，永远不会枯萎。",
       "开花后收获 +6 星星并收进图鉴，也可以留着观赏；累计收获 3 朵、12 朵还有额外星星奖励。",
       "累计收获 5 朵、12 朵，花盆各多 1 只（最多 5 只）；收获 6 朵解锁园丁装。",
-      "进度只存在这台设备的浏览器里，清掉缓存就会丢失。"
+      "进度只存在这台设备的浏览器里，清掉缓存就会丢失。",
+      "种子在种子商店买：常驻花随时有，山茶花和圣诞树只在 11 月到次年 1 月的冬季窗口开放。"
     ],
     "speciesNames": {
       "tulip": "郁金香",
       "daisy": "雏菊",
       "pansy": "三色堇",
-      "sasanqua": "山茶花"
+      "sasanqua": "山茶花",
+      "christmas": "圣诞树"
     },
     "stageNames": {
       "0": "刚种下",
@@ -1124,7 +1132,26 @@
         "那就留着慢慢看吧，它开得正好。",
         "嗯，留在盆里，路过就能看见。"
       ]
-    }
+    },
+    "rarityNames": {
+      "common": "普通",
+      "fine": "优良",
+      "rare": "珍稀",
+      "limited": "限定珍藏"
+    },
+    "shopPageTitle": "种子商店",
+    "shopPageDesc": "花园的种子都在这里买：常驻花随时有，山茶花和圣诞树是冬季限定，只在 11 月到次年 1 月开放。价格分了梯度，越稀有的越贵一点——买好种子回花园，挑个空盆种下。",
+    "backGarden": "回花园",
+    "seasonWindow": "{start} 月 – {end} 月开放",
+    "notOpen": "暂未开放",
+    "artPreparing": "图还在赶制中",
+    "shopNote": "买下的种子会放进你的种子袋，回花园点空盆就能种。季节限定只在开放期能买，种下和收获不受季节影响。",
+    "shopCardTitle": "种子商店",
+    "shopCardDesc": "买种子的地方：常驻花和冬季限定都在这儿，价格和稀有度都标好了。",
+    "shopCardCta": "去买种子",
+    "albumCardTitle": "收藏图鉴",
+    "albumCardDesc": "收获过的花会点亮图鉴，和家具、服装收在同一本册子里。",
+    "albumCardCta": "去看图鉴"
   },
   "Metadata": {
     "title": "周泽立 Zeli Zhou | 个人主页",

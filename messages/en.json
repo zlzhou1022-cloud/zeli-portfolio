@@ -645,7 +645,8 @@
       "school": "School Uniform",
       "hakama": "Hakama Style",
       "travel": "Traveler Outfit",
-      "gardener": "Gardener Outfit"
+      "gardener": "Gardener Outfit",
+      "christmas": "Christmas Outfit"
     },
     "conditions": {
       "default": "The outfit she starts with",
@@ -653,14 +654,16 @@
       "school": "Answer one prefecture correctly in the quiz",
       "hakama": "Leave a message on the guestbook",
       "travel": "Answer every prefecture that has album photos",
-      "gardener": "Harvest 6 flowers in total in the indoor garden"
+      "gardener": "Harvest 6 flowers in total in the indoor garden",
+      "christmas": "Limited season: November through January every year — unlocks automatically while the season lasts"
     },
     "unlockLines": {
       "sport": "New outfit unlocked: Sportswear! Head to the Closet to try it on!",
       "school": "New outfit unlocked: School Uniform! Head to the Closet to try it on!",
       "hakama": "New outfit unlocked: Hakama Style! Head to the Closet to try it on!",
       "travel": "New outfit unlocked: Traveler Outfit! Head to the Closet to try it on!",
-      "gardener": "New outfit unlocked: Gardener Outfit — a keepsake for growing 6 flowers of your own! Head to the Closet to try it on!"
+      "gardener": "New outfit unlocked: Gardener Outfit — a keepsake for growing 6 flowers of your own! Head to the Closet to try it on!",
+      "christmas": "The Christmas outfit is here! November–January only — head to the closet to put it on!"
     },
     "unlockPendingLine": "New outfit unlocked: {name}! Its artwork is still in the works — you'll be able to wear it as soon as it's ready!"
   },
@@ -1013,7 +1016,7 @@
   },
   "Collection": {
     "pageTitle": "Collection",
-    "pageDesc": "Mousse's furniture and outfit collection album. Everything lit up is something you gathered with her, bit by bit; anything still dark says how to unlock it.",
+    "pageDesc": "Mousse's furniture, outfit and plant collection album. Everything lit up is something you gathered with her, bit by bit; anything still dark says how to unlock it.",
     "backRoom": "Back to Mousse's Room",
     "progressLabel": "Overall completion",
     "progressText": "{done} / {total} lit up",
@@ -1021,7 +1024,10 @@
     "outfitSection": "Outfits",
     "unlockBuy": "Buy it at Furniture Town ({price} stars)",
     "unlockUpgrade": "Upgrade {name} to Lv.{level} at Furniture Town ({price} stars)",
-    "levelLabel": "Lv.{level} · {name}"
+    "levelLabel": "Lv.{level} · {name}",
+    "plantSection": "Plants",
+    "plantPrice": "Seeds: {price} stars",
+    "plantUnlock": "Buy the seeds at the seed shop, plant them, and harvest once"
   },
   "SaveCode": {
     "title": "Save Code",
@@ -1054,7 +1060,7 @@
     "tapHint": "Tap a pot to water it, plant a seed, or harvest a bloom.",
     "chooseSeed": "What should grow in this empty pot?",
     "seedOwned": "seeds ×{count}",
-    "noSeedHint": "Out of seeds? Buy a few in the seed shop below.",
+    "noSeedHint": "Out of seeds? Grab a few at the seed shop first.",
     "water": "Water",
     "wateredToday": "This pot already had its water today — see you tomorrow.",
     "waterAll": "Water all flowers",
@@ -1079,13 +1085,15 @@
       "Forgot to water? The flower just waits — it never wilts.",
       "Harvest a bloom for +6 stars and an album entry, or keep it to enjoy. Lifetime harvests of 3 and 12 earn bonus stars too.",
       "At 5 and 12 lifetime harvests you gain a pot (max 5). At 6, the gardener outfit unlocks.",
-      "Progress lives in this browser on this device; clearing site data erases it."
+      "Progress lives in this browser on this device; clearing site data erases it.",
+      "Seeds are sold at the seed shop: regular flowers year-round, while the sasanqua and Christmas tree are only on sale in the winter window, November through January."
     ],
     "speciesNames": {
       "tulip": "Tulip",
       "daisy": "Daisy",
       "pansy": "Pansy",
-      "sasanqua": "Sasanqua"
+      "sasanqua": "Sasanqua",
+      "christmas": "Christmas Tree"
     },
     "stageNames": {
       "0": "Just planted",
@@ -1124,7 +1132,26 @@
         "Let's leave it on display, then — it's at its best.",
         "Mm, in its pot, where everyone passing by can see it."
       ]
-    }
+    },
+    "rarityNames": {
+      "common": "Common",
+      "fine": "Fine",
+      "rare": "Rare",
+      "limited": "Limited Treasure"
+    },
+    "shopPageTitle": "Seed Shop",
+    "shopPageDesc": "All of the garden's seeds are sold here. The regular flowers are always in stock; the sasanqua and the Christmas tree are winter exclusives, on sale only from November through January. Prices now come in tiers — the rarer it is, the dearer it gets. Buy your seeds, head back to the garden, and plant them in an empty pot.",
+    "backGarden": "Back to the garden",
+    "seasonWindow": "On sale: months {start}–{end}",
+    "notOpen": "Not open yet",
+    "artPreparing": "Artwork in progress",
+    "shopNote": "Bought seeds go into your seed pouch — back in the garden, tap an empty pot to plant. Seasonal seeds can only be bought while their window is open; planting and harvesting work in any season.",
+    "shopCardTitle": "Seed Shop",
+    "shopCardDesc": "Where seeds are sold — regulars and winter exclusives, each with its price and rarity.",
+    "shopCardCta": "Buy seeds",
+    "albumCardTitle": "Collection",
+    "albumCardDesc": "Harvested flowers light up in the collection, in the same album as the furniture and outfits.",
+    "albumCardCta": "Open the collection"
   },
   "Metadata": {
     "title": "Zeli Zhou (周　澤立) | Personal Homepage",

@@ -3,12 +3,12 @@
 import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 import {
-  OUTFIT_ORDER,
   OUTFIT_READY,
   getCurrentOutfit,
   outfitStatus,
   poseSrc,
   setCurrentOutfit,
+  visibleOutfits,
   type OutfitId,
 } from "@/lib/outfit";
 
@@ -33,7 +33,7 @@ export function MuseWardrobe() {
 
   return (
     <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
-      {OUTFIT_ORDER.map((id) => {
+      {visibleOutfits().map((id) => {
         const st = outfitStatus(id);
         const ready = OUTFIT_READY.includes(id);
         const wearing = current === id;

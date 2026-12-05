@@ -9,6 +9,11 @@
 //   目标县由 lib/travel-data 现算，新游记上架后自动增加）
 // - 园丁装：室内花园累计收获 ≥6 朵花（站长 2026-11-16 改绑花园机制，原方案为亲密度 Lv.7；
 //   读 muse_garden_v1 的 totalHarvests 现算）
+// - 圣诞装（季节装，2026-12-05 新增）：每年 11 月 1 日–次年 1 月 31 日（JST）自动
+//   解锁、人人可穿；2 月 1 日起重新锁定。不进 OUTFIT_ORDER（不计图鉴完成度、
+//   不弹解锁 toast），走 SEASONAL_OUTFITS 单列；美术入册（进 OUTFIT_READY）前
+//   visibleOutfits 不含它，任何页面都不渲染。季节外正穿着时 getCurrentOutfit
+//   只回落展示为默认装、不改存档，回到季节内自动恢复显示。
 // 当前穿着存 muse_outfit；失效（未解锁/数据被清）时自动回落默认装。
 // 姿势图按套装分目录：默认装在 /muse-pet/ 根下，其余在 /muse-pet/<套装>/
 // 同名文件。某套图还没做完时 OUTFIT_READY 不含它——面板里显示「准备中」，
@@ -16,8 +21,9 @@
 
 import { getAllTrips } from "./travel-data";
 import { isOwnerMode } from "./owner";
+import { jstMonth, monthInWindow } from "./jst";
 
-export type OutfitId = "default" | "sport" | "school" | "hakama" | "travel" | "gardener";
+export type OutfitId = "default" | "sport" | "school" | "hakama" | "travel" | "gardener" | "christmas";
 
 export type PoseName =
   | "look"
@@ -60,7 +66,26 @@ export const POSE_FILES: Record<PoseName, string> = {
 
 export const OUTFIT_ORDER: OutfitId[] = ["default", "sport", "school", "hakama", "travel", "gardener"];
 
-// 已备齐全套姿势图、可以真正穿上的套装（六套已全齐，2026-11-16 园丁装补齐）
+// 季节装单列：靠季节窗口解锁，不计成就、不计图鉴完成度分母
+export const SEASONAL_OUTFITS: OutfitId[] = ["christmas"];
+
+/** 全部已知套装（存档合法性校验用） */
+export const ALL_OUTFITS: OutfitId[] = [...OUTFIT_ORDER, ...SEASONAL_OUTFITS];
+
+/** 圣诞装开放窗口（JST）：11 月 1 日 – 次年 1 月 31 日 */
+export const CHRISTMAS_SEASON = { start: 11, end: 1 };
+
+export function inChristmasSeason(now: number): boolean {
+  return monthInWindow(jstMonth(now), CHRISTMAS_SEASON.start, CHRISTMAS_SEASON.end);
+}
+
+/** 页面上实际列出的套装：常驻套装 + 美术已入册的季节装（未入册的季节装不露面） */
+export function visibleOutfits(): OutfitId[] {
+  return [...OUTFIT_ORDER, ...SEASONAL_OUTFITS.filter((id) => OUTFIT_READY.includes(id))];
+}
+
+// 已备齐全套姿势图、可以真正穿上的套装（六套已全齐，2026-11-16 园丁装补齐；
+// 圣诞装美术定稿入册时把 "christmas" 加进这里，季节系统即自动生效）
 export const OUTFIT_READY: OutfitId[] = ["default", "sport", "school", "hakama", "travel", "gardener"];
 
 const OUTFIT_KEY = "muse_outfit";
@@ -173,6 +198,9 @@ function outfitStatusBase(id: OutfitId): { unlocked: boolean; progress: OutfitPr
         progress: { value: Math.min(harvests, GARDENER_UNLOCK_HARVESTS), target: GARDENER_UNLOCK_HARVESTS },
       };
     }
+    case "christmas":
+      // 季节装：窗口内（JST 11 月–1 月）自动解锁，无进度概念
+      return { unlocked: inChristmasSeason(Date.now()), progress: { value: null, target: null } };
   }
 }
 
@@ -180,12 +208,14 @@ export function getUnlockedOutfits(): OutfitId[] {
   return OUTFIT_ORDER.filter((id) => outfitStatus(id).unlocked);
 }
 
-/** 当前穿着：存的选择仍有效（已解锁且图已备齐）才算数，否则回落默认装 */
+/** 当前穿着：存的选择仍有效（已解锁且图已备齐）才算数，否则回落默认装。
+ *  注意回落只是展示口径——不写回存档：季节外正穿圣诞装时显示默认装，
+ *  回到季节内（且图已备齐）自动恢复显示存档里的圣诞装。 */
 export function getCurrentOutfit(): OutfitId {
   if (typeof window === "undefined") return "default";
   try {
     const saved = localStorage.getItem(OUTFIT_KEY) as OutfitId | null;
-    if (saved && OUTFIT_ORDER.includes(saved) && OUTFIT_READY.includes(saved) && outfitStatus(saved).unlocked) {
+    if (saved && ALL_OUTFITS.includes(saved) && OUTFIT_READY.includes(saved) && outfitStatus(saved).unlocked) {
       return saved;
     }
   } catch {
@@ -257,4 +287,5 @@ export const OUTFIT_LIFT_SCALE: Record<OutfitId, number> = {
   hakama: 1.07,
   travel: 1.05,
   gardener: 1.2,
+  christmas: 1.0, // 占位：圣诞装美术入册后按实测校准
 };
