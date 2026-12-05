@@ -73,7 +73,7 @@ const PERSON_JSON_LD = {
   name: "Zeli Zhou",
   alternateName: ["周澤立", "周泽立", "ZHOU ZELI"],
   url: `${SITE_URL}/`,
-  jobTitle: "Consultant / Data Scientist",
+  jobTitle: "Researcher",
   worksFor: { "@type": "Organization", name: "Mitsubishi Research Institute" },
   alumniOf: { "@type": "CollegeOrUniversity", name: "University of Tokyo" },
   address: { "@type": "PostalAddress", addressLocality: "Yokohama", addressCountry: "JP" },
