@@ -5,7 +5,7 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { AdminThemeToggle } from "../guestbook/admin-theme-toggle"; // 复用你的暗黑模式按钮
 import { getGroqQuota, getGeminiStatus, getLastProbeAt, probeQuota } from "@/lib/ling/quota";
-import { getRecentVisits } from "@/lib/visits";
+import { getRecentVisits, jstDateString } from "@/lib/visits";
 import { QuotaAutoRefresh } from "./quota-auto-refresh";
 import { ProbeButton } from "./probe-button";
 // 💡 1. 顶部引入 Redis
@@ -83,6 +83,17 @@ export default async function MonitorDashboardPage() {
 
   // --- 近 7 天访客 IP（2026-11-19 站长要求：按不同 IP 统计，滚动 7 天）---
   const visits = await getRecentVisits(7);
+
+  // --- 今日照片评论计数（2026-12-05）：表不存在/查询失败时为 null，小卡不渲染（fail-open）---
+  let todayPhotoCommentCount: number | null = null;
+  {
+    const todayStartUtc = new Date(`${jstDateString(new Date())}T00:00:00+09:00`).toISOString();
+    const { count, error: pcError } = await supabaseAdmin
+      .from('photo_comments')
+      .select('id', { count: 'exact', head: true })
+      .gte('created_at', todayStartUtc);
+    if (!pcError) todayPhotoCommentCount = count ?? 0;
+  }
 
   // --- 聊天额度快照（2026-11-19 站长要求：管理员界面实时剩余额度）---
   const groqQuota = await getGroqQuota();
@@ -207,6 +218,20 @@ export default async function MonitorDashboardPage() {
             </div>
           </div>
         </section>
+
+        {/* 今日照片评论小卡（2026-12-05）：点进照片评论后台（今日筛选） */}
+        {todayPhotoCommentCount !== null && (
+          <Link
+            href="/admin/photo-comments?today=1"
+            className="flex items-center justify-between bg-white dark:bg-slate-900 px-6 py-4 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-800 transition-colors hover:border-slate-400 dark:hover:border-slate-600 group"
+          >
+            <span className="text-sm font-bold text-slate-900 dark:text-slate-100">📸 今日照片评论</span>
+            <span className="text-sm text-slate-500 dark:text-slate-400">
+              <span className="text-xl font-bold text-slate-900 dark:text-slate-100 mr-1">+{todayPhotoCommentCount}</span>
+              条 · 点击查看 →
+            </span>
+          </Link>
+        )}
 
         {/* 近 7 天访客：按不同 IP 统计（middleware 按 JST 日期记录，8 天自动过期）。
             位置为 IP 定位：国家 · 一级行政区（省/县/州）· 城市。本页每 30 秒自动刷新。 */}

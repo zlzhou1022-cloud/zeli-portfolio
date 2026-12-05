@@ -179,6 +179,13 @@ export default async function AdminGuestbookPage({ searchParams }: { searchParam
           <div className="flex items-center gap-3">
             <AdminThemeToggle />
             
+            <Link
+              href="/admin/photo-comments"
+              className="px-4 py-2 bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 rounded-lg text-sm font-medium hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors shadow-sm"
+            >
+              📸 照片评论
+            </Link>
+
             {/* 💡 新增：通往监控面板的快捷按钮 */}
             <Link 
               href="/admin/monitor" 

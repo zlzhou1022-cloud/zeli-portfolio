@@ -207,6 +207,17 @@
     "jump": "移動",
     "error": "1から{max}までのページ番号を入力してください"
   },
+  "PhotoComments": {
+    "title": "写真コメント",
+    "formTitle": "この写真にひとこと",
+    "namePlaceholder": "ニックネーム",
+    "messagePlaceholder": "この写真についてひとこと...",
+    "submit": "コメントする",
+    "empty": "この写真にはまだコメントがありません。最初のコメントを残しましょう。",
+    "count": "全 {count} 件",
+    "prev": "前へ",
+    "next": "次へ"
+  },
   "Trips": {
     "tohoku-feb-2026": {
       "title": "東北地方の二月：雪とお祭り",

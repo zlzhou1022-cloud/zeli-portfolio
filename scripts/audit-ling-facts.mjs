@@ -180,5 +180,20 @@ for (const lang of ["cn", "jp", "en"]) {
   ok(`ChatBot suggestions include has-save-code chip (${lang})`, (msgs[lang].ChatBot?.suggestions ?? []).length >= 4);
 }
 
+// 8) 照片评论（2026-12-05）：内部接口鉴权同款、评论不触发袴装解锁、
+// 评论按 photo_key 而非页码挂载、三语字符串齐备。
+const dailyCommentsRoute = read("app/api/internal/daily-comments/route.ts");
+ok("daily-comments route uses service-key bearer auth", dailyCommentsRoute.includes("SUPABASE_SERVICE_ROLE_KEY") && dailyCommentsRoute.includes("timingSafeEqual"));
+ok("daily-comments route rejects with 401", dailyCommentsRoute.includes("status: 401"));
+const photoCommentsLib = read("lib/photo-comments.ts");
+ok("photo comments keyed by photo_key not page number", photoCommentsLib.includes("photoKeyFromSrc") && photoCommentsLib.includes("photo_key"));
+const tripPageSrc = read("app/[locale]/travels/[id]/page.tsx");
+ok("trip page mounts PhotoComments", tripPageSrc.includes("PhotoComments"));
+const photoCommentsUi = read("app/[locale]/travels/[id]/photo-comments.tsx");
+ok("photo comments never unlock hakama outfit", !photoCommentsUi.includes("markGuestbookPosted") && !tripPageSrc.includes("markGuestbookPosted"));
+for (const lang of ["cn", "jp", "en"]) {
+  ok(`PhotoComments messages present (${lang})`, Boolean(msgs[lang].PhotoComments?.title && msgs[lang].PhotoComments?.submit && msgs[lang].PhotoComments?.empty));
+}
+
 console.log(failures === 0 ? "[FACT AUDIT] ALL OK" : `[FACT AUDIT] ${failures} FAILURE(S)`);
 process.exit(failures === 0 ? 0 : 1);
