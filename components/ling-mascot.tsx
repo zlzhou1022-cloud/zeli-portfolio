@@ -811,7 +811,8 @@ export function LingMascot() {
   // 停靠探头的大小按站长要求对齐「站立时脑袋的大小」（2026-11-14 反馈初版
   // 撑满框太大）：侧图显示高 124/112（不再撑满 168/152 的框高，贴框底放），
   // 底图显示宽 100/88。基准尺寸当年只按默认装目测对过；2026-12-05 全套
-  // 尺寸审计后改为逐套实测倍率（OUTFIT_PEEK_SCALE，按头部宽度校准），
+  // 尺寸审计后改为逐套实测倍率（OUTFIT_PEEK_SCALE，原则上按头部宽度校准；
+  // default.side 经站长真机复核改按头高口径，见 outfit.ts 表上注），
   // 基准尺寸乘上当前套装的倍率才是最终显示尺寸。
   const sideImgH = (wide ? 124 : 112) * OUTFIT_PEEK_SCALE[outfit].side;
   const sideImgW = sideImgH * peekAspect.side;

@@ -301,9 +301,15 @@ export const OUTFIT_LIFT_SCALE: Record<OutfitId, number> = {
  * （站长 2026-12-05 指出默认装底探头脑袋明显偏小，实测 −17%）。
  * 本表按「显示头部宽度与本站立图一致」逐套实测校准：side 乘在侧探头
  * 显示高上，bottom 乘在底探头显示宽上。图本身不动，只改展示层。
+ * 例外（2026-12-05 晚站长真机复核）：default.side 的头宽口径失真——默认装
+ * 站立图兜帽+耳机剪影异常宽，而侧探头是高度驱动渲染，头宽对齐会把整图
+ * 放大过头（实测头高 +42%、脸高 +34%，站长肉眼判「明显比站着大」）。
+ * default.side 已改按头高/脸高口径重校准（应然 0.89/0.94，取 0.91：
+ * 头高 +2.5%、脸高 −3.6%）；default.bottom 复核无问题（头宽 −0.0%、
+ * 眼距 +1.4%、眼宽 −2.8%），维持 1.21 不动。
  */
 export const OUTFIT_PEEK_SCALE: Record<OutfitId, { side: number; bottom: number }> = {
-  default: { side: 1.26, bottom: 1.21 },
+  default: { side: 0.91, bottom: 1.21 }, // side 经真机复核改按头高口径（原头宽口径 1.26 视觉偏大），见上注
   sport: { side: 1.13, bottom: 0.91 },
   school: { side: 1.04, bottom: 0.87 },
   hakama: { side: 1.04, bottom: 1.13 },
