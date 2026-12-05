@@ -441,7 +441,7 @@
       "I look after this site. Let me keep you company while you browse.",
       "Poke me and I'll make a face — poke again for another one.",
       "Curious about Zeli? Tap me, then hit “Ask Mousse” — I remember it all.",
-      "Drag me onto the bubble above and we can play a game together.",
+      "Open my bubble and tap “Play together” — I'll take you to the games corner.",
       "You can also drag me anywhere and leave me there. I don't mind."
     ],
     "wardrobeCta": "Wardrobe",
@@ -456,7 +456,7 @@
         "Hi! I'm Mousse. All fed? Come play a while."
       ],
       "afternoon": [
-        "Good afternoon! I'm Mousse. Sleepy? Drag me to the games to wake up.",
+        "Good afternoon! I'm Mousse. Sleepy? Tap “Play together” and we'll play a round to wake you up.",
         "Good afternoon, I'm Mousse. Grab some tea and we'll look around."
       ],
       "evening": [
@@ -610,7 +610,7 @@
       "guide": [
         "The top card is the 45-second dash game — tap it and we'll play a round together. Score 300 in one run to unlock my sportswear.",
         "The bottom card is the prefecture quiz: guess where Zeli's travel photos were taken, and correct answers earn stamps on your map.",
-        "From any other page, drag me onto the bubble at the top of the screen and let go — it brings you straight here. I'll be waiting back where I was.",
+        "From any other page, open my bubble and tap “Play together” — it brings you straight here.",
         "At the bottom is my little room — earn stars and buy me furniture there. Come visit often."
       ]
     },

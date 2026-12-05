@@ -9,7 +9,7 @@ export function GamesDashEntry() {
   return (
     <button
       onClick={() => window.dispatchEvent(new CustomEvent("ling:open-game"))}
-      className="group block w-full text-left border border-stone-200 dark:border-stone-800 py-8 px-6 -mx-6 hover:bg-amber-50 dark:hover:bg-stone-900/50 transition-all cursor-pointer"
+      className="group block w-full text-left border border-stone-200 dark:border-stone-800 py-8 px-6 hover:bg-amber-50 dark:hover:bg-stone-900/50 transition-all cursor-pointer"
     >
       <div className="flex items-start justify-between gap-8 mb-2">
         <div className="flex items-baseline gap-4">
