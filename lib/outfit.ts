@@ -279,14 +279,35 @@ export function markToasted(id: OutfitId) {
  * 拖动态的放大倍数（按身体占图高比例逐套校准）：默认装 lifted 图里兜帽被
  * 拉成一束、身体只占约 70%，故 1.43；其余套装被提溜图身体基本满图，先记
  * 1.0，实图出来后再按实测调。
+ * 2026-12-05 全套尺寸审计复核（六套既有装）：以头部宽度为准绳复测，
+ * default 1.43 与实测 1.44 吻合；school 头部口径 1.04、身体口径 1.06，
+ * 原 1.09 偏大，改 1.05；其余各套与实测偏差均在 ±3% 内，不动。
  */
 export const OUTFIT_LIFT_SCALE: Record<OutfitId, number> = {
   default: 1.43,
   sport: 1.0,
-  school: 1.09,
+  school: 1.05,
   hakama: 1.07,
   travel: 1.05,
   gardener: 1.2,
   christmas: 1.58, // 实测校准：lifted 人物尺度本身正确（头宽与站立图一致），身高短
   // 37% 是帽锥占上部 + 蜷腿所致，文件不缩放、由展示层按 553/350 补偿
+};
+
+/**
+ * 停靠探头图的逐套显示倍率（2026-12-05 全套尺寸审计）：探头图是特写构图，
+ * 每套头部占图比例不同，而停靠渲染用的是全站统一基准尺寸（侧图高 124、
+ * 底图宽 100，早年只按默认装目测对过），换上其他套装时脑袋会忽大忽小
+ * （站长 2026-12-05 指出默认装底探头脑袋明显偏小，实测 −17%）。
+ * 本表按「显示头部宽度与本站立图一致」逐套实测校准：side 乘在侧探头
+ * 显示高上，bottom 乘在底探头显示宽上。图本身不动，只改展示层。
+ */
+export const OUTFIT_PEEK_SCALE: Record<OutfitId, { side: number; bottom: number }> = {
+  default: { side: 1.26, bottom: 1.21 },
+  sport: { side: 1.13, bottom: 0.91 },
+  school: { side: 1.04, bottom: 0.87 },
+  hakama: { side: 1.04, bottom: 1.13 },
+  travel: { side: 1.14, bottom: 1.12 },
+  gardener: { side: 0.99, bottom: 0.79 },
+  christmas: { side: 1.0, bottom: 1.0 }, // 圣诞装不在本次审计范围（图已单独校准），倍率 1.0 保持现状
 };
