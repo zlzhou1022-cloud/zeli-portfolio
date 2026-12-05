@@ -5,7 +5,8 @@
 // 累计收获里程碑：5 朵 → 花盆 4 个；6 朵 → 园丁装解锁（lib/outfit 读取）；12 朵 → 花盆 5 个。
 // 2026-12-05 改造：种子改到种子商店页购买（/games/garden/shop）、植物图鉴并入
 // /collection；定价分梯度 + 稀有度（雏菊 4 普通 / 三色堇 6 优良 / 郁金香 9 珍稀 /
-// 山茶花 13 限定珍藏 / 圣诞树 18 限定珍藏），限定物种走 11 月–1 月（JST）购买窗口。
+// 山茶花 13 限定珍藏 / 圣诞树 18 限定珍藏），购买窗口（JST）：山茶花 10–12 月
+// （站长 2026-12-05 裁定：山茶实际花期在秋到初冬）、圣诞树 11 月–次年 1 月。
 
 import { applyWishAction, ensureWish, mutateSave, todayStr } from "@/lib/room";
 import { notifyProgress } from "@/lib/outfit";
@@ -67,7 +68,7 @@ export const SPECIES: Record<SpeciesId, SpeciesDef> = {
   tulip: { price: 9, rarity: "rare", season: null, artReady: true, scale: [2.618, 2.618, 2.618, 2.618, 2.618], aspect: [0.591, 0.591, 0.591, 0.591, 0.591] },
   // 季节限定槽位：原菊花，站长 2026-11-19 定「菊花不吉利」换 11 月应季的山茶花（サザンカ）。
   // 2026-12-05 起与圣诞树同走冬季窗口（11 月 1 日–1 月 31 日 JST）限时售卖，此前是只挂牌不限购。
-  sasanqua: { price: 13, rarity: "limited", season: { start: 11, end: 1 }, artReady: true, scale: [1.101, 1.296, 2.061, 2.162, 2.178], aspect: [1.013, 0.841, 0.607, 0.557, 0.577] },
+  sasanqua: { price: 13, rarity: "limited", season: { start: 10, end: 12 }, artReady: true, scale: [1.101, 1.296, 2.061, 2.162, 2.178], aspect: [1.013, 0.841, 0.607, 0.557, 0.577] },
   // 圣诞树（2026-12-05 新增）：冬季限定第二弹，排山茶花之后。美术未定稿入册前
   // artReady=false——数据、价格、图鉴格先立，种子不售卖、图不渲染；定稿图入册时
   // 把 artReady 翻 true 并按实测重校 scale/aspect（下面是暂借山茶花的占位值）。

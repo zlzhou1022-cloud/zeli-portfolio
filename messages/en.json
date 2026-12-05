@@ -1086,7 +1086,7 @@
       "Harvest a bloom for +6 stars and an album entry, or keep it to enjoy. Lifetime harvests of 3 and 12 earn bonus stars too.",
       "At 5 and 12 lifetime harvests you gain a pot (max 5). At 6, the gardener outfit unlocks.",
       "Progress lives in this browser on this device; clearing site data erases it.",
-      "Seeds are sold at the seed shop: regular flowers year-round, while the sasanqua and Christmas tree are only on sale in the winter window, November through January."
+      "Seeds are sold at the seed shop: regular flowers year-round, the sasanqua only from October to December, and the Christmas tree only in the winter window, November through January."
     ],
     "speciesNames": {
       "tulip": "Tulip",
@@ -1140,7 +1140,7 @@
       "limited": "Limited Treasure"
     },
     "shopPageTitle": "Seed Shop",
-    "shopPageDesc": "All of the garden's seeds are sold here. The regular flowers are always in stock; the sasanqua and the Christmas tree are winter exclusives, on sale only from November through January. Prices now come in tiers — the rarer it is, the dearer it gets. Buy your seeds, head back to the garden, and plant them in an empty pot.",
+    "shopPageDesc": "All of the garden's seeds are sold here. The regular flowers are always in stock; the sasanqua is an autumn exclusive (October to December) and the Christmas tree a winter exclusive (November through January). Prices now come in tiers — the rarer it is, the dearer it gets. Buy your seeds, head back to the garden, and plant them in an empty pot.",
     "backGarden": "Back to the garden",
     "seasonWindow": "On sale: months {start}–{end}",
     "notOpen": "Not open yet",
