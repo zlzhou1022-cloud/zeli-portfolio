@@ -3,6 +3,7 @@ import { supabaseAdmin } from "@/lib/supabase-admin";
 import { reportInfraFailure } from "@/lib/alert";
 import { buildSystemPrompt, LING_PROMPT_VERSION } from "@/lib/ling/prompt";
 import { buildPageContext } from "@/lib/ling/page-context";
+import { buildSaveContext } from "@/lib/ling/save-context";
 import { Redis } from "@upstash/redis";
 import { headers } from "next/headers";
 import { streamText, stepCountIs } from "ai";
@@ -43,12 +44,14 @@ export async function POST(req: Request) {
     } catch {
       return new NextResponse("bad_request", { status: 400 });
     }
-    const { messages, chatId, locale, page, provider } = (body ?? {}) as {
+    const { messages, chatId, locale, page, provider, saveCode, saveRestore } = (body ?? {}) as {
       messages?: unknown;
       chatId?: string;
       locale?: string;
       page?: unknown;
       provider?: string;
+      saveCode?: unknown;
+      saveRestore?: unknown;
     };
     if (!Array.isArray(messages) || messages.length === 0) {
       return new NextResponse("bad_request", { status: 400 });
@@ -83,7 +86,12 @@ export async function POST(req: Request) {
     const { locale: resolvedLocale, prompt: systemContent } = buildSystemPrompt(locale, lastUserContent);
     // 页面感知：把「访客当前页面」追加到系统提示词末尾（校验在 buildPageContext 内）
     const pageContext = buildPageContext(resolvedLocale, page);
-    const finalSystemContent = pageContext ? `${systemContent}\n\n${pageContext}` : systemContent;
+    // 存档码入口：前端只在命中存档意图的那一轮带 saveCode、或本地恢复完成后
+    // 带 saveRestore（校验在 buildSaveContext 内）；服务端不经手存档的应用动作。
+    const saveContext = buildSaveContext(resolvedLocale, { saveCode, saveRestore });
+    const finalSystemContent = [systemContent, pageContext, saveContext]
+      .filter(Boolean)
+      .join("\n\n");
     console.log(`[ling] version=${LING_PROMPT_VERSION} locale=${resolvedLocale} chat=${String(chatId).slice(0, 8)} page=${pageContext ? (page as { kind?: string })?.kind ?? "?" : "none"}`);
 
     // 3. 流式呼叫大模型：只发最近 20 条历史；剥离 timestamp 等非标准字段。

@@ -5,6 +5,15 @@ import { useLocale, useTranslations } from "next-intl";
 import dynamic from "next/dynamic";
 import { parsePage } from "@/lib/page-guide";
 import { isOwnerMode } from "@/lib/owner";
+import {
+  applySaveCode,
+  findSaveCodeInText,
+  generateSaveCode,
+  inspectSaveCode,
+  looksLikeSaveCodeAsk,
+  summaryContextLine,
+  type SaveSummary,
+} from "@/lib/save-code";
 
 // Markdown 渲染器懒加载，只进聊天 chunk，不拖慢首屏（规格 §8）。
 const ChatMarkdown = dynamic(() => import("./chat-markdown"), { ssr: false });
@@ -77,6 +86,12 @@ export function ChatBot({ isQuotaFull }: { isQuotaFull: boolean }) {
       : t("thinking");
   const [sessionBlocked, setSessionBlocked] = useState(false);
   const [copiedIdx, setCopiedIdx] = useState<number | null>(null);
+  // 存档码贴码恢复：校验通过后先挂起确认卡，访客点确认才真正应用（见 handleSend）。
+  const [pendingRestore, setPendingRestore] = useState<{
+    text: string;
+    code: string;
+    summary: SaveSummary;
+  } | null>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
   const abortRef = useRef<AbortController | null>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
@@ -187,9 +202,55 @@ export function ChatBot({ isQuotaFull }: { isQuotaFull: boolean }) {
 
   if (isQuotaFull) return null;
 
-  const handleSend = async (overrideText?: string) => {
+  // 本地提示（不发服务端、不耗额度）：存档码校验失败时直接在这里说清原因。
+  const pushLocalNotice = (content: string) => {
+    setMessages((prev) => [
+      ...prev,
+      { role: "assistant", content, timestamp: new Date().toISOString() },
+    ]);
+  };
+
+  const saveErrorText = (reason: string, version?: number | null): string => {
+    if (reason === "bad_version") return t("saveCodeBadVersion", { version: version ?? "?" });
+    if (reason === "bad_checksum") return t("saveCodeBadChecksum");
+    return t("saveCodeInvalid");
+  };
+
+  const handleSend = async (
+    overrideText?: string,
+    opts?: { saveRestoreSummary?: string; skipDetect?: boolean },
+  ) => {
     const text = (overrideText ?? input).trim();
     if (!text || isLoading) return;
+
+    // 存档码入口（2026-12-05 定版）：只在这一轮做本地检测——
+    // ① 消息里贴了码：先本地校验，通过则弹确认卡挂起发送（确认后本地应用，
+    //    再把恢复摘要随消息带上让慕斯报告）；不过则本地提示原因，不耗额度。
+    // ② 消息在问存档码：把当前码随请求带上（仅本轮），慕斯只能逐字复述。
+    let attachCode: string | null = null;
+    if (!opts?.skipDetect) {
+      const found = findSaveCodeInText(text);
+      if (found) {
+        const insp = inspectSaveCode(found);
+        if (insp.ok) {
+          setPendingRestore({ text, code: found, summary: insp.summary });
+          setInput("");
+          if (textareaRef.current) textareaRef.current.style.height = "auto";
+          return;
+        }
+        pushLocalNotice(saveErrorText(insp.reason, insp.version));
+        setInput("");
+        if (textareaRef.current) textareaRef.current.style.height = "auto";
+        return;
+      }
+      if (looksLikeSaveCodeAsk(text)) {
+        try {
+          attachCode = generateSaveCode();
+        } catch {
+          attachCode = null;
+        }
+      }
+    }
 
     const now = new Date().toISOString();
     const userMsg: Message = { role: "user", content: text, timestamp: now };
@@ -232,6 +293,10 @@ export function ChatBot({ isQuotaFull }: { isQuotaFull: boolean }) {
             locale: locale,
             page: pageInfo.kind === "other" ? undefined : pageInfo,
             provider: provider,
+            // 存档码：仅命中意图的这一轮携带（attachCode），恢复完成的那一轮
+            // 携带摘要（saveRestoreSummary）；其余轮次不带，省额度。
+            ...(attachCode ? { saveCode: attachCode } : {}),
+            ...(opts?.saveRestoreSummary ? { saveRestore: opts.saveRestoreSummary } : {}),
           }),
           signal: controller.signal,
         });
@@ -362,6 +427,31 @@ export function ChatBot({ isQuotaFull }: { isQuotaFull: boolean }) {
     }
   };
 
+  // 确认恢复：本地应用存档（纯客户端，服务端不经手），然后把原消息连同
+  // 恢复摘要发给慕斯，让她向访客报告恢复后的状态。
+  const handleConfirmRestore = () => {
+    if (!pendingRestore || isLoading) return;
+    const r = applySaveCode(pendingRestore.code);
+    if (!r.ok) {
+      setPendingRestore(null);
+      pushLocalNotice(saveErrorText(r.reason, r.version));
+      return;
+    }
+    const original = pendingRestore.text;
+    setPendingRestore(null);
+    void handleSend(original, {
+      skipDetect: true,
+      saveRestoreSummary: summaryContextLine(r.summary),
+    });
+  };
+
+  const handleCancelRestore = () => {
+    if (!pendingRestore || isLoading) return;
+    const original = pendingRestore.text;
+    setPendingRestore(null);
+    void handleSend(original, { skipDetect: true });
+  };
+
   return (
     <div className="fixed bottom-8 right-8 z-50 flex flex-col items-end">
       {isOpen && (
@@ -435,6 +525,36 @@ export function ChatBot({ isQuotaFull }: { isQuotaFull: boolean }) {
             {isLoading && messages[messages.length - 1]?.role !== "assistant" && <div className="text-xs text-stone-400 animate-pulse font-light italic">{thinkingLabel}</div>}
             <div ref={scrollRef} />
           </div>
+
+          {pendingRestore && (
+            <div className="mx-4 mb-2 border border-amber-300 dark:border-amber-700 bg-amber-50 dark:bg-amber-950/40 p-4">
+              <p className="text-sm font-medium text-stone-900 dark:text-stone-100 mb-1">
+                {t("saveRestoreTitle")}
+              </p>
+              <p className="text-xs text-stone-600 dark:text-stone-300 font-light leading-relaxed mb-3">
+                {t("saveRestoreDesc", {
+                  stars: pendingRestore.summary.stars ?? 0,
+                  furnitureLevels: pendingRestore.summary.furnitureLevels,
+                  stamps: pendingRestore.summary.stamps,
+                  harvests: pendingRestore.summary.harvests ?? 0,
+                })}
+              </p>
+              <div className="flex gap-2">
+                <button
+                  onClick={handleConfirmRestore}
+                  className="bg-stone-900 dark:bg-stone-100 text-stone-50 dark:text-stone-900 px-3 py-1.5 text-[11px] tracking-wider uppercase font-medium cursor-pointer hover:bg-stone-800 dark:hover:bg-stone-200 transition-colors"
+                >
+                  {t("saveRestoreConfirm")}
+                </button>
+                <button
+                  onClick={handleCancelRestore}
+                  className="border border-stone-300 dark:border-stone-700 text-stone-700 dark:text-stone-200 px-3 py-1.5 text-[11px] tracking-wider uppercase font-medium cursor-pointer hover:bg-stone-100 dark:hover:bg-stone-800 transition-colors"
+                >
+                  {t("saveRestoreCancel")}
+                </button>
+              </div>
+            </div>
+          )}
 
           {!hasUserMsg && !isLoading && suggestions.length > 0 && (
             <div className="px-4 pb-2 flex flex-wrap gap-2">

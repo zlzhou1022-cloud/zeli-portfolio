@@ -3,6 +3,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { getTranslations } from "next-intl/server";
 import { pageMetadata } from "@/lib/seo";
 import { MuseCollection } from "@/components/muse-collection";
+import { SaveCodeSection } from "@/components/save-code-section";
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
   const { locale } = await params;
@@ -37,6 +38,8 @@ export default function CollectionPage() {
       </header>
 
       <MuseCollection />
+
+      <SaveCodeSection />
     </div>
   );
 }
