@@ -435,6 +435,55 @@ export function classifyIp(ip: string, geo: IpGeo | null, relay: RelayIndex | nu
   return null;
 }
 
+// 单日条目构建（监控页与日报内部接口共用同一口径）：地理标签、归属分类、
+// 备注（运营商名 + 出现天数）全部在此生成，保证两处展示永不漂移。
+function buildEntries(
+  members: string[],
+  dayCount: Map<string, number>,
+  geoByIp: Map<string, IpGeo | null>,
+  relayIndex: RelayIndex | null,
+): VisitEntry[] {
+  return members
+    .slice()
+    .sort()
+    .map((ip) => {
+      const geo = geoByIp.get(ip) ?? null;
+      const tag = classifyIp(ip, geo, relayIndex);
+      const n = dayCount.get(ip) ?? 0;
+      const base = tag ? tag.reason : operatorName(geo);
+      const note = [base, n >= 3 ? `7 天内出现 ${n} 天` : null]
+        .filter(Boolean)
+        .join(" · ");
+      return {
+        ip,
+        label: geoLabel(geo),
+        badge: tag?.label ?? null,
+        badgeTone: tag?.tone ?? null,
+        note,
+      };
+    });
+}
+
+// 指定 JST 日期的访客列表（日报 Lambda 经内部接口调用，口径与监控页一致）。
+export async function getDayVisits(date: string): Promise<DayVisits> {
+  let members: string[] = [];
+  try {
+    members = (await redis.smembers("visits:ips:" + date)) ?? [];
+  } catch (err) {
+    console.error("[visits] read day set failed:", date, err);
+  }
+  const dayCount = new Map<string, number>();
+  for (const ip of members) dayCount.set(ip, 1);
+  const geoByIp = new Map<string, IpGeo | null>();
+  const relayIndex = await getRelayIndex().catch(() => null);
+  await Promise.all(
+    members.map(async (ip) => {
+      geoByIp.set(ip, await getGeo(ip));
+    }),
+  );
+  return { date, entries: buildEntries(members, dayCount, geoByIp, relayIndex) };
+}
+
 // 近 N 天（JST）的访客 IP 列表，新日期在前；含每天的不同 IP 数与跨天去重总数。
 export async function getRecentVisits(days: number = 7): Promise<{
   days: DayVisits[];
@@ -470,25 +519,7 @@ export async function getRecentVisits(days: number = 7): Promise<{
   );
   const dayVisits: DayVisits[] = dates.map((date, i) => ({
     date,
-    entries: perDay[i]
-      .slice()
-      .sort()
-      .map((ip) => {
-        const geo = geoByIp.get(ip) ?? null;
-        const tag = classifyIp(ip, geo, relayIndex);
-        const n = dayCount.get(ip) ?? 0;
-        const base = tag ? tag.reason : operatorName(geo);
-        const note = [base, n >= 3 ? `7 天内出现 ${n} 天` : null]
-          .filter(Boolean)
-          .join(" · ");
-        return {
-          ip,
-          label: geoLabel(geo),
-          badge: tag?.label ?? null,
-          badgeTone: tag?.tone ?? null,
-          note,
-        };
-      }),
+    entries: buildEntries(perDay[i], dayCount, geoByIp, relayIndex),
   }));
   return {
     days: dayVisits,
