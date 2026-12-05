@@ -85,8 +85,8 @@ export function visibleOutfits(): OutfitId[] {
 }
 
 // 已备齐全套姿势图、可以真正穿上的套装（六套已全齐，2026-11-16 园丁装补齐；
-// 圣诞装美术定稿入册时把 "christmas" 加进这里，季节系统即自动生效）
-export const OUTFIT_READY: OutfitId[] = ["default", "sport", "school", "hakama", "travel", "gardener"];
+// 圣诞装美术 2026-12-05 定稿入册，季节系统随之生效）
+export const OUTFIT_READY: OutfitId[] = ["default", "sport", "school", "hakama", "travel", "gardener", "christmas"];
 
 const OUTFIT_KEY = "muse_outfit";
 const BEST_KEY = "ling_game_best";
@@ -287,5 +287,6 @@ export const OUTFIT_LIFT_SCALE: Record<OutfitId, number> = {
   hakama: 1.07,
   travel: 1.05,
   gardener: 1.2,
-  christmas: 1.0, // 占位：圣诞装美术入册后按实测校准
+  christmas: 1.58, // 实测校准：lifted 人物尺度本身正确（头宽与站立图一致），身高短
+  // 37% 是帽锥占上部 + 蜷腿所致，文件不缩放、由展示层按 553/350 补偿
 };
