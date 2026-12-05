@@ -96,9 +96,9 @@ ok("knowledge cn facts name 周泽立", knowledge.includes("周泽立"));
 //     小字行（nameAlt）= 其余两语种、顺序写死；英文名只作「Zeli Zhou」（姓/名首字母大写），
 //     本区禁止全大写装饰形「ZHOU ZELI」。
 const NAME_PLATE = {
-  cn: { main: "周泽立", alt: "周　澤立 · Zeli Zhou" },
-  jp: { main: "周　澤立", alt: "Zeli Zhou · 周泽立" },
-  en: { main: "Zeli Zhou", alt: "周　澤立 · 周泽立" },
+  cn: { main: "周泽立", alt: "周 澤立 · Zeli Zhou" },
+  jp: { main: "周 澤立", alt: "Zeli Zhou · 周泽立" },
+  en: { main: "Zeli Zhou", alt: "周 澤立 · 周泽立" },
 };
 for (const lang of ["cn", "jp", "en"]) {
   const p = msgs[lang].ProfilePage || {};
@@ -108,17 +108,23 @@ for (const lang of ["cn", "jp", "en"]) {
 ok("profile page renders nameMain", read("app/[locale]/profile/page.tsx").includes('t("nameMain")'));
 
 // 6c) 页脚与 en 元信息的日文形姓名（2026-12-05 与姓名牌统一）：凡展示给访客看的日文形
-//     必须是「周　澤立」（周 + 全角空格 U+3000 + 澤立），不得出现无空格的「周澤立」。
+//     必须是「周 澤立」（周 + 半角空格 U+0020 + 澤立）——原全角空格 U+3000 视觉间隔过宽，
+//     站长 2026-12-05 改定为半角；全角形「周　澤立」与无空格的「周澤立」均不得出现。
 //     范围：jp 页脚版权行、home-footer 非 cn 分支、en Metadata title/description。
-//     不在范围：layout 的 keywords / JSON-LD alternateName（检索串，双形并存是刻意为之）。
-const JP_NAME_SPACED = "周　澤立";
-ok("jp footer copyright uses 周　澤立", (msgs.jp.Home?.footer?.copyright || "").includes(JP_NAME_SPACED));
+//     不在范围：layout 的 keywords / JSON-LD alternateName（检索串，无空格形是刻意为之）。
+const JP_NAME_SPACED = "周 澤立";
+const JP_NAME_FULLWIDTH = "周　澤立";
+ok("jp footer copyright uses 周 澤立", (msgs.jp.Home?.footer?.copyright || "").includes(JP_NAME_SPACED));
 ok("jp footer copyright has no unspaced 周澤立", !(msgs.jp.Home?.footer?.copyright || "").includes("周澤立"));
 const footerSrc = read("components/home-footer.tsx");
-ok("home-footer non-cn branch uses 周　澤立", footerSrc.includes(`Zeli Zhou（${JP_NAME_SPACED}）`));
+ok("home-footer non-cn branch uses 周 澤立", footerSrc.includes(`Zeli Zhou（${JP_NAME_SPACED}）`));
 ok("home-footer has no unspaced 周澤立", !footerSrc.includes("周澤立"));
-ok("en metadata title uses 周　澤立", (msgs.en.Metadata?.title || "").includes(JP_NAME_SPACED));
+ok("en metadata title uses 周 澤立", (msgs.en.Metadata?.title || "").includes(JP_NAME_SPACED));
 ok("en metadata has no unspaced 周澤立", !(msgs.en.Metadata?.title || "").includes("周澤立") && !(msgs.en.Metadata?.description || "").includes("周澤立"));
+// 6c-2) 全角空格回归守卫：名字里的全角空格形（U+3000）在任何访客可见表面出现即 FAIL。
+for (const f of ["messages/cn.json", "messages/jp.json", "messages/en.json", "lib/seo.ts", "components/home-footer.tsx", "app/[locale]/layout.tsx"]) {
+  ok(`no fullwidth-space JP name in ${f}`, !read(f).includes(JP_NAME_FULLWIDTH));
+}
 
 // 7) 存档码（2026-12-05 定版）：编解码与四处入口 + 聊天入口的关键接线不许悄悄掉。
 //    往返正确性由 scripts/test-save-code.mjs 单独自检，这里只查接线与覆盖面。
