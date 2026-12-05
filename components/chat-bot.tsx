@@ -12,8 +12,6 @@ import {
   inspectSaveCode,
   looksLikeSaveCodeAsk,
   looksLikeSaveCodeHas,
-  summaryContextLine,
-  type SaveSummary,
 } from "@/lib/save-code";
 
 // Markdown 渲染器懒加载，只进聊天 chunk，不拖慢首屏（规格 §8）。
@@ -155,12 +153,9 @@ export function ChatBot({ isQuotaFull }: { isQuotaFull: boolean }) {
       : t("thinking");
   const [sessionBlocked, setSessionBlocked] = useState(false);
   const [copiedIdx, setCopiedIdx] = useState<number | null>(null);
-  // 存档码贴码恢复：校验通过后先挂起确认卡，访客点确认才真正应用（见 handleSend）。
-  const [pendingRestore, setPendingRestore] = useState<{
-    text: string;
-    code: string;
-    summary: SaveSummary;
-  } | null>(null);
+  // 存档码贴码恢复：校验通过后挂起确认卡（卡里只有一句覆盖提示、无摘要
+  // 明细），访客点确认才真正应用、点取消则什么都不动（见 handleSend）。
+  const [pendingRestore, setPendingRestore] = useState<string | null>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
   const abortRef = useRef<AbortController | null>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
@@ -285,45 +280,42 @@ export function ChatBot({ isQuotaFull }: { isQuotaFull: boolean }) {
     return t("saveCodeInvalid");
   };
 
-  const handleSend = async (
-    overrideText?: string,
-    opts?: { saveRestoreSummary?: string; skipDetect?: boolean },
-  ) => {
+  const handleSend = async (overrideText?: string) => {
     const text = (overrideText ?? input).trim();
     if (!text || isLoading) return;
 
     // 存档码入口（2026-12-05 定版）：只在这一轮做本地检测——
-    // ① 消息里贴了码：先本地校验，通过则弹确认卡挂起发送（确认后本地应用，
-    //    再把恢复摘要随消息带上让慕斯报告）；不过则本地提示原因，不耗额度。
+    // ① 消息里贴了码：先本地校验，通过则弹确认卡挂起发送（确认框只写一句
+    //    覆盖提示，不列存档摘要——Zhou 2026-12-05 口径：确认保留、摘要
+    //    删除；确认后本地应用并回一句已恢复，取消则不动）；不过则本地提示
+    //    原因。两种情况都不发服务端、不耗额度。
     // ② 消息在表示「我有存档码」：不带当前码（带了他会把本机码当成访客的码
     //    发回去），只带 saveHas 标记，让慕斯开口请他把码粘贴过来；他下一轮
     //    贴码时由 ① 接住。必须先于 ③ 查——「有码」的话同样命中问码的宽口径。
     // ③ 消息在问存档码：把当前码随请求带上（仅本轮），慕斯只能逐字复述。
     let attachCode: string | null = null;
     let attachHasCode = false;
-    if (!opts?.skipDetect) {
-      const found = findSaveCodeInText(text);
-      if (found) {
-        const insp = inspectSaveCode(found);
-        if (insp.ok) {
-          setPendingRestore({ text, code: found, summary: insp.summary });
-          setInput("");
-          if (textareaRef.current) textareaRef.current.style.height = "auto";
-          return;
-        }
+    const found = findSaveCodeInText(text);
+    if (found) {
+      const insp = inspectSaveCode(found);
+      if (!insp.ok) {
         pushLocalNotice(saveErrorText(insp.reason, insp.version));
         setInput("");
         if (textareaRef.current) textareaRef.current.style.height = "auto";
         return;
       }
-      if (looksLikeSaveCodeHas(text)) {
-        attachHasCode = true;
-      } else if (looksLikeSaveCodeAsk(text)) {
-        try {
-          attachCode = generateSaveCode();
-        } catch {
-          attachCode = null;
-        }
+      setPendingRestore(found);
+      setInput("");
+      if (textareaRef.current) textareaRef.current.style.height = "auto";
+      return;
+    }
+    if (looksLikeSaveCodeHas(text)) {
+      attachHasCode = true;
+    } else if (looksLikeSaveCodeAsk(text)) {
+      try {
+        attachCode = generateSaveCode();
+      } catch {
+        attachCode = null;
       }
     }
 
@@ -368,12 +360,11 @@ export function ChatBot({ isQuotaFull }: { isQuotaFull: boolean }) {
             locale: locale,
             page: pageInfo.kind === "other" ? undefined : pageInfo,
             provider: provider,
-            // 存档码：仅命中意图的这一轮携带（attachCode），恢复完成的那一轮
-            // 携带摘要（saveRestoreSummary），表示「我有存档码」的那一轮只带
-            // 标记（saveHas）；其余轮次不带，省额度。
+            // 存档码：仅命中意图的这一轮携带——问码的那一轮带当前码
+            // （attachCode），表示「我有存档码」的那一轮只带标记（saveHas）；
+            // 贴码恢复全程在本地完成（见上方 ①），不走这一轮请求。
             ...(attachCode ? { saveCode: attachCode } : {}),
             ...(attachHasCode ? { saveHas: true } : {}),
-            ...(opts?.saveRestoreSummary ? { saveRestore: opts.saveRestoreSummary } : {}),
           }),
           signal: controller.signal,
         });
@@ -504,29 +495,23 @@ export function ChatBot({ isQuotaFull }: { isQuotaFull: boolean }) {
     }
   };
 
-  // 确认恢复：本地应用存档（纯客户端，服务端不经手），然后把原消息连同
-  // 恢复摘要发给慕斯，让她向访客报告恢复后的状态。
+  // 确认恢复：本地应用存档（纯客户端，服务端不经手），成功后本地回一句
+  // 已恢复即可——不带状态摘要、不再发服务端（Zhou 2026-12-05 口径）。
   const handleConfirmRestore = () => {
     if (!pendingRestore || isLoading) return;
-    const r = applySaveCode(pendingRestore.code);
+    const r = applySaveCode(pendingRestore);
+    setPendingRestore(null);
     if (!r.ok) {
-      setPendingRestore(null);
       pushLocalNotice(saveErrorText(r.reason, r.version));
       return;
     }
-    const original = pendingRestore.text;
-    setPendingRestore(null);
-    void handleSend(original, {
-      skipDetect: true,
-      saveRestoreSummary: summaryContextLine(r.summary),
-    });
+    pushLocalNotice(t("saveRestored"));
   };
 
+  // 取消恢复：什么都不动（不应用、不发送原消息）。
   const handleCancelRestore = () => {
     if (!pendingRestore || isLoading) return;
-    const original = pendingRestore.text;
     setPendingRestore(null);
-    void handleSend(original, { skipDetect: true });
   };
 
   return (
@@ -615,16 +600,8 @@ export function ChatBot({ isQuotaFull }: { isQuotaFull: boolean }) {
 
           {pendingRestore && (
             <div className="mx-4 mb-2 border border-amber-300 dark:border-amber-700 bg-amber-50 dark:bg-amber-950/40 p-4">
-              <p className="text-sm font-medium text-stone-900 dark:text-stone-100 mb-1">
-                {t("saveRestoreTitle")}
-              </p>
-              <p className="text-xs text-stone-600 dark:text-stone-300 font-light leading-relaxed mb-3">
-                {t("saveRestoreDesc", {
-                  stars: pendingRestore.summary.stars ?? 0,
-                  furnitureLevels: pendingRestore.summary.furnitureLevels,
-                  stamps: pendingRestore.summary.stamps,
-                  harvests: pendingRestore.summary.harvests ?? 0,
-                })}
+              <p className="text-sm text-stone-900 dark:text-stone-100 font-light leading-relaxed mb-3">
+                {t("saveRestoreOverwrite")}
               </p>
               <div className="flex gap-2">
                 <button
