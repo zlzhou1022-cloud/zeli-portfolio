@@ -2,23 +2,20 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
-import {
-  applySaveCode,
-  generateSaveCode,
-  inspectSaveCode,
-  type SaveSummary,
-} from "@/lib/save-code";
+import { applySaveCode, generateSaveCode, inspectSaveCode } from "@/lib/save-code";
 
 // 存档码区（衣橱 / 家具城 / 收藏图鉴 / 小屋四处共用，2026-12-05 定版）：
 // 常驻显示当前存档码（随状态实时刷新）+ 复制；粘贴恢复走「校验 → 弹确认 →
-// 应用 → 整页刷新」，校验不过给人话原因，绝不静默失败或静默覆盖。
+// 应用 → 整页刷新」——确认框只写一句覆盖提示，不列存档摘要明细
+// （2026-12-05 Zhou 口径：确认保留、摘要删除），校验不过给人话原因，
+// 绝不静默失败或静默覆盖。
 export function SaveCodeSection() {
   const t = useTranslations("SaveCode");
   const [code, setCode] = useState("");
   const [copied, setCopied] = useState(false);
   const [paste, setPaste] = useState("");
   const [error, setError] = useState<string | null>(null);
-  const [pending, setPending] = useState<{ text: string; summary: SaveSummary } | null>(null);
+  const [pending, setPending] = useState<string | null>(null);
   const [done, setDone] = useState(false);
   const copyTimer = useRef<number | undefined>(undefined);
 
@@ -72,6 +69,7 @@ export function SaveCodeSection() {
     }
   };
 
+  // 第一步只校验：通过才弹确认框（框里只有一句覆盖提示，无摘要明细）。
   const handleCheck = () => {
     setError(null);
     setDone(false);
@@ -86,12 +84,13 @@ export function SaveCodeSection() {
       setError(errorText(r.reason, r.version));
       return;
     }
-    setPending({ text, summary: r.summary });
+    setPending(text);
   };
 
+  // 确认后才真正应用（applySaveCode 内部会再全套校验一遍）。
   const handleConfirm = () => {
     if (!pending) return;
-    const r = applySaveCode(pending.text);
+    const r = applySaveCode(pending);
     if (!r.ok) {
       setPending(null);
       setError(errorText(r.reason, r.version));
@@ -105,14 +104,6 @@ export function SaveCodeSection() {
     // 恢复后状态的最稳妥办法（聊天里的恢复不走这里、不刷新）。
     window.setTimeout(() => window.location.reload(), 900);
   };
-
-  const summaryLine = (s: SaveSummary) =>
-    t("summaryLine", {
-      stars: s.stars ?? 0,
-      furnitureLevels: s.furnitureLevels,
-      stamps: s.stamps,
-      harvests: s.harvests ?? 0,
-    });
 
   return (
     <section className="mt-16 border-t border-stone-200 dark:border-stone-800 pt-10">
@@ -160,9 +151,7 @@ export function SaveCodeSection() {
 
       {pending && (
         <div className="mt-4 border border-amber-300 dark:border-amber-700 bg-amber-50 dark:bg-amber-950/40 p-4">
-          <p className="text-sm font-medium text-stone-900 dark:text-stone-100 mb-1">{t("confirmTitle")}</p>
-          <p className="text-sm text-stone-600 dark:text-stone-300 font-light mb-1">{summaryLine(pending.summary)}</p>
-          <p className="text-xs text-stone-500 dark:text-stone-400 font-light mb-4">{t("confirmDesc")}</p>
+          <p className="text-sm text-stone-900 dark:text-stone-100 font-light mb-4">{t("confirmDesc")}</p>
           <div className="flex gap-3">
             <button
               onClick={handleConfirm}
