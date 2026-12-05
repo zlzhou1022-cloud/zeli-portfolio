@@ -107,5 +107,18 @@ for (const lang of ["cn", "jp", "en"]) {
 }
 ok("profile page renders nameMain", read("app/[locale]/profile/page.tsx").includes('t("nameMain")'));
 
+// 6c) 页脚与 en 元信息的日文形姓名（2026-12-05 与姓名牌统一）：凡展示给访客看的日文形
+//     必须是「周　澤立」（周 + 全角空格 U+3000 + 澤立），不得出现无空格的「周澤立」。
+//     范围：jp 页脚版权行、home-footer 非 cn 分支、en Metadata title/description。
+//     不在范围：layout 的 keywords / JSON-LD alternateName（检索串，双形并存是刻意为之）。
+const JP_NAME_SPACED = "周　澤立";
+ok("jp footer copyright uses 周　澤立", (msgs.jp.Home?.footer?.copyright || "").includes(JP_NAME_SPACED));
+ok("jp footer copyright has no unspaced 周澤立", !(msgs.jp.Home?.footer?.copyright || "").includes("周澤立"));
+const footerSrc = read("components/home-footer.tsx");
+ok("home-footer non-cn branch uses 周　澤立", footerSrc.includes(`Zeli Zhou（${JP_NAME_SPACED}）`));
+ok("home-footer has no unspaced 周澤立", !footerSrc.includes("周澤立"));
+ok("en metadata title uses 周　澤立", (msgs.en.Metadata?.title || "").includes(JP_NAME_SPACED));
+ok("en metadata has no unspaced 周澤立", !(msgs.en.Metadata?.title || "").includes("周澤立") && !(msgs.en.Metadata?.description || "").includes("周澤立"));
+
 console.log(failures === 0 ? "[FACT AUDIT] ALL OK" : `[FACT AUDIT] ${failures} FAILURE(S)`);
 process.exit(failures === 0 ? 0 : 1);
