@@ -11,6 +11,7 @@ import {
   generateSaveCode,
   inspectSaveCode,
   looksLikeSaveCodeAsk,
+  looksLikeSaveCodeHas,
   summaryContextLine,
   type SaveSummary,
 } from "@/lib/save-code";
@@ -57,6 +58,74 @@ function pickTimedGreeting(raw: unknown, fallback: string): string {
     return arr[dayIdx % arr.length];
   }
   return fallback;
+}
+
+// 慕斯发出的存档码是一长串（约 2800 字符），原样渲染会糊满屏还没法复制。
+// 渲染时把码从正文里摘出来收进 SaveCodeBlock 紧凑区块：正文照常显示，
+// 码只露头尾预览，点按钮复制完整原文。消息的存储内容一字不动——这里
+// 只做呈现层拆分，复制走的是摘出来的原文。
+// 只收「真码」：候选必须通过 inspectSaveCode 全套校验才折叠；模型写坏的
+// 码校验不过，就保持原文展示，不把坏码藏进按钮里。
+const SAVE_CODE_SPAN = /MS\d+-[A-Z2-7][A-Z2-7\s-]{6,}[A-Z2-7]/i;
+
+function splitSaveCode(content: string): { text: string; code: string | null } {
+  const candidates: { span: string; raw: string }[] = [];
+  // 优先认代码块围栏：慕斯按提示词规矩把码放进 ``` 块，整块摘走不留空壳。
+  const fence = content.match(/```[^\n`]*\n([\s\S]*?)```/);
+  if (fence && fence.index !== undefined) {
+    const inner = fence[1].match(SAVE_CODE_SPAN);
+    if (inner) candidates.push({ span: fence[0], raw: inner[0] });
+  }
+  const bare = content.match(SAVE_CODE_SPAN);
+  if (bare) candidates.push({ span: bare[0], raw: bare[0] });
+  for (const c of candidates) {
+    const code = c.raw.trim();
+    if (!inspectSaveCode(code).ok) continue;
+    const idx = content.indexOf(c.span);
+    if (idx < 0) continue;
+    const text = (content.slice(0, idx) + content.slice(idx + c.span.length))
+      .replace(/\n{3,}/g, "\n\n")
+      .trim();
+    return { text, code };
+  }
+  return { text: content, code: null };
+}
+
+function SaveCodeBlock({ code }: { code: string }) {
+  const t = useTranslations("ChatBot");
+  const [copied, setCopied] = useState(false);
+  const handleCopyCode = async () => {
+    try {
+      await navigator.clipboard.writeText(code);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 1500);
+    } catch {
+      /* 剪贴板不可用时静默失败 */
+    }
+  };
+  const preview =
+    code.length > 44 ? `${code.slice(0, 30)}…${code.slice(-10)}` : code;
+  return (
+    <div className="mt-3 border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-950 p-3">
+      <div className="flex items-baseline justify-between gap-2 mb-2">
+        <span className="text-[11px] tracking-wider uppercase font-medium text-stone-700 dark:text-stone-200">
+          {t("saveCodeBlockLabel")}
+        </span>
+        <span className="text-[10px] text-stone-400 font-light">
+          {t("saveCodeChars", { count: code.length })}
+        </span>
+      </div>
+      <p className="font-mono text-[11px] text-stone-500 dark:text-stone-400 truncate mb-3">
+        {preview}
+      </p>
+      <button
+        onClick={handleCopyCode}
+        className="w-full bg-stone-900 dark:bg-stone-100 text-stone-50 dark:text-stone-900 px-3 py-2 text-xs tracking-wider uppercase font-medium cursor-pointer hover:bg-stone-800 dark:hover:bg-stone-200 transition-colors"
+      >
+        {copied ? t("copied") : t("saveCodeCopyButton")}
+      </button>
+    </div>
+  );
 }
 
 export function ChatBot({ isQuotaFull }: { isQuotaFull: boolean }) {
@@ -226,8 +295,12 @@ export function ChatBot({ isQuotaFull }: { isQuotaFull: boolean }) {
     // 存档码入口（2026-12-05 定版）：只在这一轮做本地检测——
     // ① 消息里贴了码：先本地校验，通过则弹确认卡挂起发送（确认后本地应用，
     //    再把恢复摘要随消息带上让慕斯报告）；不过则本地提示原因，不耗额度。
-    // ② 消息在问存档码：把当前码随请求带上（仅本轮），慕斯只能逐字复述。
+    // ② 消息在表示「我有存档码」：不带当前码（带了他会把本机码当成访客的码
+    //    发回去），只带 saveHas 标记，让慕斯开口请他把码粘贴过来；他下一轮
+    //    贴码时由 ① 接住。必须先于 ③ 查——「有码」的话同样命中问码的宽口径。
+    // ③ 消息在问存档码：把当前码随请求带上（仅本轮），慕斯只能逐字复述。
     let attachCode: string | null = null;
+    let attachHasCode = false;
     if (!opts?.skipDetect) {
       const found = findSaveCodeInText(text);
       if (found) {
@@ -243,7 +316,9 @@ export function ChatBot({ isQuotaFull }: { isQuotaFull: boolean }) {
         if (textareaRef.current) textareaRef.current.style.height = "auto";
         return;
       }
-      if (looksLikeSaveCodeAsk(text)) {
+      if (looksLikeSaveCodeHas(text)) {
+        attachHasCode = true;
+      } else if (looksLikeSaveCodeAsk(text)) {
         try {
           attachCode = generateSaveCode();
         } catch {
@@ -294,8 +369,10 @@ export function ChatBot({ isQuotaFull }: { isQuotaFull: boolean }) {
             page: pageInfo.kind === "other" ? undefined : pageInfo,
             provider: provider,
             // 存档码：仅命中意图的这一轮携带（attachCode），恢复完成的那一轮
-            // 携带摘要（saveRestoreSummary）；其余轮次不带，省额度。
+            // 携带摘要（saveRestoreSummary），表示「我有存档码」的那一轮只带
+            // 标记（saveHas）；其余轮次不带，省额度。
             ...(attachCode ? { saveCode: attachCode } : {}),
+            ...(attachHasCode ? { saveHas: true } : {}),
             ...(opts?.saveRestoreSummary ? { saveRestore: opts.saveRestoreSummary } : {}),
           }),
           signal: controller.signal,
@@ -473,6 +550,13 @@ export function ChatBot({ isQuotaFull }: { isQuotaFull: boolean }) {
             {messages.map((m, i) => {
               const isUser = m.role === "user";
               const ts = formatTs(m.timestamp);
+              // 存档码折叠：流式生成中不拆（码还没到齐、校验也不会过），
+              // 落定后把码摘进一键复制区块，正文只留其余文字。
+              const split =
+                !isUser && m.content && !(isLoading && i === messages.length - 1)
+                  ? splitSaveCode(m.content)
+                  : null;
+              const bodyText = split ? split.text : m.content;
               return (
                 <div key={i} className={`flex flex-col ${isUser ? "items-end" : "items-start"}`}>
                   {ts && (
@@ -486,7 +570,10 @@ export function ChatBot({ isQuotaFull }: { isQuotaFull: boolean }) {
                     {isUser ? (
                       m.content
                     ) : m.content ? (
-                      <ChatMarkdown content={m.content} />
+                      <>
+                        {bodyText && <ChatMarkdown content={bodyText} />}
+                        {split?.code && <SaveCodeBlock code={split.code} />}
+                      </>
                     ) : isLoading && i === messages.length - 1 ? (
                       // 等待态（2026-11-19 站长要求）：流已开始但正文未到（模型思考/查工具）
                       // 时气泡不再是空盒子，显示「慕斯正在思考中」+ 跳动圆点。

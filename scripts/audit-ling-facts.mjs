@@ -146,9 +146,15 @@ ok("save-context has verbatim rule (cn)", saveContext.includes("逐字原样发�
 const routeSrc = read("app/api/chat/route.ts");
 ok("chat route accepts saveCode", routeSrc.includes("saveCode"));
 ok("chat route accepts saveRestore", routeSrc.includes("saveRestore"));
+ok("chat route accepts saveHas", routeSrc.includes("saveHas"));
+ok("save-code detects has-intent", saveCodeSrc.includes("looksLikeSaveCodeHas"));
+ok("save-context has ask-to-paste rule (cn)", saveContext.includes("把存档码直接粘贴发到对话里"));
+ok("prompt save-code has ask-to-paste bullet (cn)", prompt.includes("想用存档码恢复时：只回一句"));
 const chatBotSrc = read("components/chat-bot.tsx");
 ok("chat-bot detects pasted save code", chatBotSrc.includes("findSaveCodeInText"));
 ok("chat-bot attaches save code on ask", chatBotSrc.includes("looksLikeSaveCodeAsk"));
+ok("chat-bot flags saveHas on has-intent", chatBotSrc.includes("looksLikeSaveCodeHas"));
+ok("chat-bot folds assistant save code into copy block", chatBotSrc.includes("SaveCodeBlock"));
 for (const p of [
   "app/[locale]/wardrobe/page.tsx",
   "app/[locale]/collection/page.tsx",
@@ -160,6 +166,8 @@ for (const p of [
 for (const lang of ["cn", "jp", "en"]) {
   ok(`SaveCode messages present (${lang})`, Boolean(msgs[lang].SaveCode?.title && msgs[lang].SaveCode?.errChecksum));
   ok(`ChatBot save-restore strings present (${lang})`, Boolean(msgs[lang].ChatBot?.saveRestoreTitle && msgs[lang].ChatBot?.saveCodeBadChecksum));
+  ok(`ChatBot save-code copy block strings present (${lang})`, Boolean(msgs[lang].ChatBot?.saveCodeCopyButton && msgs[lang].ChatBot?.saveCodeChars));
+  ok(`ChatBot suggestions include has-save-code chip (${lang})`, (msgs[lang].ChatBot?.suggestions ?? []).length >= 4);
 }
 
 console.log(failures === 0 ? "[FACT AUDIT] ALL OK" : `[FACT AUDIT] ${failures} FAILURE(S)`);

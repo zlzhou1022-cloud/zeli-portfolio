@@ -222,6 +222,18 @@ export function looksLikeSaveCodeAsk(text: string): boolean {
 return SAVE_ASK_PATTERN.test(text);
 }
 
+/** 访客这句话是否在表示「我手里有存档码」（想拿它恢复）：命中时前端不带
+* 当前码，而是给服务端一个 saveHas 标记，让慕斯开口请他把码粘贴过来。
+* 与问码区分：问码是「把我的码给我」，有码是「我要用我手里的码恢复」——
+* 两者都会命中 SAVE_ASK_PATTERN 的宽口径，所以调用方必须先查本函数再查问码。
+* 否定形（没有存档码／持っていません）不算有码。 */
+const SAVE_HAS_PATTERN =
+/(我有(一[个份])?存档码|存档码我有|セーブコードを持って(?!いない|いません)|セーブコードがある|i have a save code|i'?ve got a save code)/i;
+
+export function looksLikeSaveCodeHas(text: string): boolean {
+return SAVE_HAS_PATTERN.test(text);
+}
+
 /** 从访客消息里找存档码（贴码恢复入口）：返回归一化候选或 null。 */
 export function findSaveCodeInText(text: string): string | null {
 return extractSaveCode(text);

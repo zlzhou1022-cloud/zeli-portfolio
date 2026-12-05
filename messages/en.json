@@ -395,10 +395,14 @@
     "saveCodeInvalid": "I couldn't recognize that code, so nothing was restored. Make sure you pasted the complete save code starting with MS1-, or copy a fresh one from the Save Code section on the Closet, Furniture Town, Collection, or Room page.",
     "saveCodeBadChecksum": "That save code failed its checksum — a character is likely missing or changed, so nothing was restored. Please paste the complete code again.",
     "saveCodeBadVersion": "That save code's version (MS{version}) doesn't match the current site, so nothing was restored. If it's an old code, check the Save Code section on the Closet, Furniture Town, Collection, or Room page.",
+    "saveCodeBlockLabel": "Save code",
+    "saveCodeChars": "{count} characters",
+    "saveCodeCopyButton": "Tap to copy save code",
     "suggestions": [
       "Where does he work now?",
       "Which travel stories does he have?",
-      "Where did he travel most recently?"
+      "Where did he travel most recently?",
+      "I have a save code"
     ],
     "greetings": {
       "morning": [

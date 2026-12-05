@@ -395,10 +395,14 @@
     "saveCodeInvalid": "这串码我没认出来，恢复没有成功。确认一下粘贴的是完整的、以 MS1- 开头的存档码，或者去衣橱、家具城、收藏图鉴、小屋页面的「存档码」区重新复制一份。",
     "saveCodeBadChecksum": "这串存档码的校验没通过——多半是漏了或改了一个字符，恢复没有成功。请核对后重新粘贴完整的码。",
     "saveCodeBadVersion": "这串存档码的版本（MS{version}）和现在的网站对不上，恢复没有成功。如果是很久以前存的码，可以到衣橱、家具城、收藏图鉴或小屋页面的「存档码」区看看。",
+    "saveCodeBlockLabel": "存档码",
+    "saveCodeChars": "共 {count} 个字符",
+    "saveCodeCopyButton": "点此复制存档码",
     "suggestions": [
       "他现在在哪工作？",
       "他有什么旅行游记？",
-      "他最近去哪旅行了？"
+      "他最近去哪旅行了？",
+      "我有存档码"
     ],
     "greetings": {
       "morning": [
