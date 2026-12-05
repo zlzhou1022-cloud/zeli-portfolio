@@ -25,9 +25,9 @@ import { recordMemory } from "@/lib/memories";
 // - 自由拖动：可拖到页面任意位置放着，位置存 localStorage，刷新/换页不丢；
 //   拖动时换「被提溜起来」姿势（站长选定慌张版：兜帽被攥成一束、身体垂着
 //   挣扎，接入时按身体等大放大 1.43 倍、帽尖向上伸出框外）+ 钟摆式晃动 +
-//   影子拉长；拖到拖动时固定出现在页面顶部中央的投放气泡上松手（变 present
-//   姿势）打开小游戏——气泡必须视口固定，挂在她头顶会跟着她一起跑、永远拖不到；
-//   投中后她回到被拖起前的位置，不留在投放点。
+//   影子拉长。（原「拖到页面顶部中央的投放气泡上松手打开小游戏」的拖拽
+//   落点已于 2026-12-05 按站长裁定删除——点开气泡里有「一起玩游戏」按钮，
+//   不需要再留一个拖拽入口。）
 // - 尺寸：站长 2026-11-13 定版为高 168px（窄屏 152），约 CHAT 方块高的 2 倍
 //   （此前 84 版太小、139 溢出版太大）。全部姿势按同一身体高度规范裁切
 //   （严阈值取形、高 560），且图片按高度驱动渲染（h-full w-auto）——注意 bob
@@ -174,7 +174,6 @@ export function LingMascot() {
   const [lineIdx, setLineIdx] = useState(0);
   const [pageLine, setPageLine] = useState<string | null>(null);
   const [dragging, setDragging] = useState(false);
-  const [zoneHot, setZoneHot] = useState(false);
   const [sway, setSway] = useState(0);
   const [idlePose, setIdlePose] = useState<Pose>("look");
   const [dozing, setDozing] = useState(false);
@@ -196,7 +195,6 @@ export function LingMascot() {
   const [peekAspect, setPeekAspect] = useState({ side: PEEK_SIDE_ASPECT, bottom: PEEK_BOTTOM_ASPECT });
 
   const wrapRef = useRef<HTMLDivElement>(null);
-  const zoneRef = useRef<HTMLDivElement>(null);
   const posRef = useRef<{ x: number; y: number }>({ x: 20, y: 20 });
   const pointerRef = useRef<{ x: number; y: number; at: number } | null>(null);
   const wanderRef = useRef<{ x: number; y: number; until: number }>({ x: 0, y: 0, until: 0 });
@@ -211,7 +209,6 @@ export function LingMascot() {
     lastT: number;
     active: boolean;
   } | null>(null);
-  const zoneHotRef = useRef(false);
   const suppressClickRef = useRef(0);
   const introShownRef = useRef(false);
   const lastPoolPickRef = useRef("");
@@ -230,9 +227,7 @@ export function LingMascot() {
           ? "peekSideR"
           : "peekBottom"
       : dragging
-        ? zoneHot
-          ? "present"
-          : "lifted"
+        ? "lifted"
         : (reaction ?? (dozing ? "doze" : idlePose));
 
   useEffect(() => {
@@ -692,7 +687,7 @@ export function LingMascot() {
     window.dispatchEvent(new CustomEvent("ling:open-chat"));
   };
 
-  // 「一起玩游戏」（站长 2026-11-14 深夜改版）：气泡按钮与拖放投放都不再直达
+  // 「一起玩游戏」（站长 2026-11-14 深夜改版）：气泡按钮不直达
   // 向前冲弹窗，统一跳到小游戏专区页 /games，让访客自己挑玩哪个。
   const goGames = () => {
     touch();
@@ -721,7 +716,7 @@ export function LingMascot() {
     }, 360);
   };
 
-  // ---- 自由拖动：拖到哪儿放哪儿；拖进投放气泡松手 → 打开小游戏 ----
+  // ---- 自由拖动：拖到哪儿放哪儿，松手位置存 localStorage ----
   const onPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
     if (leaving) return;
     // 停靠中：点一下先出来，不触发拖动也不开气泡
@@ -764,12 +759,6 @@ export function LingMascot() {
       d.lastX = e.clientX;
       d.lastT = now;
       setSway(Math.max(-17, Math.min(17, -vx * 15)));
-      const z = zoneRef.current?.getBoundingClientRect();
-      const hot = !!z && e.clientX >= z.left && e.clientX <= z.right && e.clientY >= z.top && e.clientY <= z.bottom;
-      if (hot !== zoneHotRef.current) {
-        zoneHotRef.current = hot;
-        setZoneHot(hot);
-      }
     }
   };
 
@@ -780,40 +769,26 @@ export function LingMascot() {
     if (d?.active) {
       suppressClickRef.current = Date.now();
       touch();
-      if (zoneHotRef.current) {
-        // 投进游戏气泡：跳去小游戏专区的同时她回到被拖起前的位置（不留在投放点）
-        const origin = { x: d.originX, y: d.originY };
-        setPos(origin);
-        try {
-          localStorage.setItem(POS_KEY, JSON.stringify(origin));
-        } catch {
-          /* 存不下就算了 */
-        }
-        goGames();
-      } else {
-        try {
-          localStorage.setItem(POS_KEY, JSON.stringify(posRef.current));
-        } catch {
-          /* 存不下就算了 */
-        }
-        // 拖到屏幕左/右/下边缘松手 → 停靠：换探头图贴边躲好，点击才出来
-        // （角落优先判左右：拖到左下/右下角算侧边停靠）
-        const px = posRef.current.x;
-        const py = posRef.current.y;
-        const wide = window.innerWidth >= 480;
-        const w = wide ? 144 : 128;
-        const h = wide ? 168 : 152;
-        const v = viewRect();
-        if (px <= v.x + 6) setDock("left");
-        else if (px + w >= v.x + v.w - 6) setDock("right");
-        else if (py + h >= v.y + v.h - 6) setDock("bottom");
-        else setDock(null);
+      try {
+        localStorage.setItem(POS_KEY, JSON.stringify(posRef.current));
+      } catch {
+        /* 存不下就算了 */
       }
+      // 拖到屏幕左/右/下边缘松手 → 停靠：换探头图贴边躲好，点击才出来
+      // （角落优先判左右：拖到左下/右下角算侧边停靠）
+      const px = posRef.current.x;
+      const py = posRef.current.y;
+      const wide = window.innerWidth >= 480;
+      const w = wide ? 144 : 128;
+      const h = wide ? 168 : 152;
+      const v = viewRect();
+      if (px <= v.x + 6) setDock("left");
+      else if (px + w >= v.x + v.w - 6) setDock("right");
+      else if (py + h >= v.y + v.h - 6) setDock("bottom");
+      else setDock(null);
     }
     dragRef.current = null;
-    zoneHotRef.current = false;
     setDragging(false);
-    setZoneHot(false);
   };
 
   const onClick = () => {
@@ -946,8 +921,6 @@ export function LingMascot() {
       <style>{`
         @keyframes ling-bob { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-5px); } }
         .ling-bob { animation: ling-bob 3.4s ease-in-out infinite; }
-        @keyframes ling-zone { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-4px); } }
-        .ling-zone { animation: ling-zone 1.1s ease-in-out infinite; }
         @keyframes muse-pop { 0% { transform: scale(0.9) translateY(3px); } 55% { transform: scale(1.045) translateY(-2px); } 100% { transform: scale(1) translateY(0); } }
         .muse-pop { animation: muse-pop .38s ease-out; }
         @keyframes muse-enter { 0% { transform: translateY(28px) scale(0.55); opacity: 0; } 55% { transform: translateY(-5px) scale(1.05); opacity: 1; } 100% { transform: translateY(0) scale(1); opacity: 1; } }
@@ -962,7 +935,7 @@ export function LingMascot() {
         .muse-confetti-piece { position: absolute; top: 0; display: block; transform: translateY(-6vh); animation-name: muse-confetti-fall; animation-timing-function: linear; animation-fill-mode: forwards; }
         @keyframes muse-celebrate-in { 0% { transform: translate(-50%, -140%); } 62% { transform: translate(-50%, 8%); } 100% { transform: translate(-50%, 0); } }
         .muse-celebrate { animation: muse-celebrate-in .55s cubic-bezier(.3,1.3,.5,1) both; }
-        @media (prefers-reduced-motion: reduce) { .ling-bob, .ling-zone, .muse-pop, .muse-enter, .muse-leave, .muse-doze, .muse-z, .muse-confetti-piece, .muse-celebrate { animation: none; } }
+        @media (prefers-reduced-motion: reduce) { .ling-bob, .muse-pop, .muse-enter, .muse-leave, .muse-doze, .muse-z, .muse-confetti-piece, .muse-celebrate { animation: none; } }
       `}</style>
 
       <div className="relative w-[128px] h-[152px] min-[480px]:w-[144px] min-[480px]:h-[168px]">
@@ -1019,20 +992,6 @@ export function LingMascot() {
                   {t("dismiss")}
                 </button>
             </>
-          </div>
-        )}
-
-        {/* 拖放目标气泡：拖动时固定在页面顶部中央（不随桌宠移动，否则永远拖不到） */}
-        {dragging && (
-          <div
-            ref={zoneRef}
-            className={`ling-zone fixed inset-x-0 top-24 z-20 mx-auto w-max whitespace-nowrap rounded-full border-2 px-4 py-2 text-sm font-medium shadow-xl pointer-events-none transition-colors ${
-              zoneHot
-                ? "border-sky-400 bg-sky-400 text-white"
-                : "border-dashed border-sky-400 bg-white/95 dark:bg-stone-900/95 text-sky-700 dark:text-sky-300"
-            }`}
-          >
-            ✦ {t("playCta")}
           </div>
         )}
 
@@ -1103,7 +1062,7 @@ export function LingMascot() {
                       height:
                         dock === "bottom" ? bottomImgH : dock === "left" || dock === "right" ? sideImgH : undefined,
                       marginTop: dock === "left" || dock === "right" ? petH - sideImgH : undefined,
-                      transform: dragging ? (zoneHot ? "scale(1.04)" : `scale(${OUTFIT_LIFT_SCALE[outfit]})`) : undefined,
+                      transform: dragging ? `scale(${OUTFIT_LIFT_SCALE[outfit]})` : undefined,
                       transformOrigin: "50% 100%",
                       transition: "transform .15s ease-out",
                     }}

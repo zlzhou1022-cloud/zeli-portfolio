@@ -11,7 +11,7 @@ export function GamesStampEntry() {
   return (
     <Link
       href={`/${locale}/games/prefecture-game`}
-      className="group block w-full text-left border border-stone-200 dark:border-stone-800 py-8 px-6 -mx-6 hover:bg-sky-50 dark:hover:bg-stone-900/50 transition-all"
+      className="group block w-full text-left border border-stone-200 dark:border-stone-800 py-8 px-6 hover:bg-sky-50 dark:hover:bg-stone-900/50 transition-all"
     >
       <div className="flex items-start justify-between gap-8 mb-2">
         <div className="flex items-baseline gap-4">
