@@ -69,10 +69,9 @@ export const SPECIES: Record<SpeciesId, SpeciesDef> = {
   // 季节限定槽位：原菊花，站长 2026-11-19 定「菊花不吉利」换 11 月应季的山茶花（サザンカ）。
   // 2026-12-05 起与圣诞树同走冬季窗口（11 月 1 日–1 月 31 日 JST）限时售卖，此前是只挂牌不限购。
   sasanqua: { price: 13, rarity: "limited", season: { start: 10, end: 12 }, artReady: true, scale: [1.101, 1.296, 2.061, 2.162, 2.178], aspect: [1.013, 0.841, 0.607, 0.557, 0.577] },
-  // 圣诞树（2026-12-05 新增）：冬季限定第二弹，排山茶花之后。美术未定稿入册前
-  // artReady=false——数据、价格、图鉴格先立，种子不售卖、图不渲染；定稿图入册时
-  // 把 artReady 翻 true 并按实测重校 scale/aspect（下面是暂借山茶花的占位值）。
-  christmas: { price: 18, rarity: "limited", season: { start: 11, end: 1 }, artReady: false, scale: [1.101, 1.296, 2.061, 2.162, 2.178], aspect: [1.013, 0.841, 0.607, 0.557, 0.577] },
+  // 圣诞树（2026-12-05 新增）：冬季限定第二弹，排山茶花之后。美术已于 2026-12-05
+  // 定稿入册（artReady=true），scale/aspect 为定稿图实测值（盆高 759px 口径）。
+  christmas: { price: 18, rarity: "limited", season: { start: 11, end: 1 }, artReady: true, scale: [1.088, 1.246, 2.140, 2.440, 2.531], aspect: [1.004, 0.839, 0.488, 0.495, 0.486] },
 };
 
 /** 是否季节限定物种（有购买窗口） */
