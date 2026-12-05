@@ -3,14 +3,18 @@
 // 漏浇只暂停、永不枯死；开花可收获（+6★、进图鉴、腾出花盆）或永久观赏。
 // 状态存访客浏览器 localStorage（独立 key），星星走小屋的钱包（lib/room）。
 // 累计收获里程碑：5 朵 → 花盆 4 个；6 朵 → 园丁装解锁（lib/outfit 读取）；12 朵 → 花盆 5 个。
+// 2026-12-05 改造：种子改到种子商店页购买（/games/garden/shop）、植物图鉴并入
+// /collection；定价分梯度 + 稀有度（雏菊 4 普通 / 三色堇 6 优良 / 郁金香 9 珍稀 /
+// 山茶花 13 限定珍藏 / 圣诞树 18 限定珍藏），限定物种走 11 月–1 月（JST）购买窗口。
 
 import { applyWishAction, ensureWish, mutateSave, todayStr } from "@/lib/room";
 import { notifyProgress } from "@/lib/outfit";
 import { isOwnerMode } from "@/lib/owner";
+import { jstMonth, monthInWindow } from "@/lib/jst";
 
 export const GARDEN_KEY = "muse_garden_v1";
 
-export type SpeciesId = "tulip" | "daisy" | "pansy" | "sasanqua";
+export type SpeciesId = "tulip" | "daisy" | "pansy" | "sasanqua" | "christmas";
 
 export interface Plant {
   species: SpeciesId;
@@ -28,18 +32,59 @@ export interface GardenSave {
   totalHarvests: number;
 }
 
-export const SPECIES_ORDER: SpeciesId[] = ["tulip", "daisy", "pansy", "sasanqua"];
+// 展示顺序：按种子价升序，圣诞树按站长要求排在山茶花之后（冬季限定双星）
+export const SPECIES_ORDER: SpeciesId[] = ["daisy", "pansy", "tulip", "sasanqua", "christmas"];
+
+// 稀有度（2026-12-05 定价改版，方案经 ChatGPT 评审、按站内星星产出核定）：
+// 档位名走 Garden.rarityNames 三语文案；配色口径固定在此（商店与图鉴共用）：
+// 普通=灰 / 优良=绿 / 珍稀=蓝 / 限定珍藏=紫金
+export type RarityId = "common" | "fine" | "rare" | "limited";
+
+export const RARITY_BADGE_CLASS: Record<RarityId, string> = {
+  common: "bg-stone-200/80 dark:bg-stone-700/60 text-stone-500 dark:text-stone-300",
+  fine: "bg-emerald-100 dark:bg-emerald-900/50 text-emerald-600 dark:text-emerald-300",
+  rare: "bg-sky-100 dark:bg-sky-900/50 text-sky-600 dark:text-sky-300",
+  limited: "bg-purple-100 dark:bg-purple-900/50 text-purple-600 dark:text-purple-300 ring-1 ring-amber-400/70",
+};
+
+export interface SpeciesDef {
+  price: number;
+  rarity: RarityId;
+  /** 购买窗口（JST 月份，含界，可跨年）；null = 常驻可买 */
+  season: { start: number; end: number } | null;
+  /** 阶段图是否已入册；未入册的物种只立数据与图鉴格，不售卖、不渲染图 */
+  artReady: boolean;
+  scale: number[];
+  aspect: number[];
+}
 
 // scale = 该阶段图高 / 盆高（本地实测）：渲染时盆高恒定，图高 = 盆高 × scale
 // aspect = 该阶段图宽 / 图高（本地实测）：渲染定位必须用真实宽高比——
 // 曾用「约 1」近似算按钮左偏移，阶段越高图越窄、花盆中心越往左漂（站长 2026-11-19 报的「移位」），已改实测值
-export const SPECIES: Record<SpeciesId, { price: number; seasonal: boolean; scale: number[]; aspect: number[] }> = {
-  tulip: { price: 4, seasonal: false, scale: [2.618, 2.618, 2.618, 2.618, 2.618], aspect: [0.591, 0.591, 0.591, 0.591, 0.591] },
-  daisy: { price: 4, seasonal: false, scale: [1.054, 1.313, 2.262, 2.168, 2.253], aspect: [1.0, 0.811, 0.694, 0.485, 0.476] },
-  pansy: { price: 4, seasonal: false, scale: [1.052, 1.217, 1.707, 1.881, 2.048], aspect: [1.007, 0.873, 0.802, 0.726, 0.687] },
-  // 季节限定槽位：原菊花，站长 2026-11-19 定「菊花不吉利」换 11 月应季的山茶花（サザンカ）
-  sasanqua: { price: 5, seasonal: true, scale: [1.101, 1.296, 2.061, 2.162, 2.178], aspect: [1.013, 0.841, 0.607, 0.557, 0.577] },
+export const SPECIES: Record<SpeciesId, SpeciesDef> = {
+  daisy: { price: 4, rarity: "common", season: null, artReady: true, scale: [1.054, 1.313, 2.262, 2.168, 2.253], aspect: [1.0, 0.811, 0.694, 0.485, 0.476] },
+  pansy: { price: 6, rarity: "fine", season: null, artReady: true, scale: [1.052, 1.217, 1.707, 1.881, 2.048], aspect: [1.007, 0.873, 0.802, 0.726, 0.687] },
+  tulip: { price: 9, rarity: "rare", season: null, artReady: true, scale: [2.618, 2.618, 2.618, 2.618, 2.618], aspect: [0.591, 0.591, 0.591, 0.591, 0.591] },
+  // 季节限定槽位：原菊花，站长 2026-11-19 定「菊花不吉利」换 11 月应季的山茶花（サザンカ）。
+  // 2026-12-05 起与圣诞树同走冬季窗口（11 月 1 日–1 月 31 日 JST）限时售卖，此前是只挂牌不限购。
+  sasanqua: { price: 13, rarity: "limited", season: { start: 11, end: 1 }, artReady: true, scale: [1.101, 1.296, 2.061, 2.162, 2.178], aspect: [1.013, 0.841, 0.607, 0.557, 0.577] },
+  // 圣诞树（2026-12-05 新增）：冬季限定第二弹，排山茶花之后。美术未定稿入册前
+  // artReady=false——数据、价格、图鉴格先立，种子不售卖、图不渲染；定稿图入册时
+  // 把 artReady 翻 true 并按实测重校 scale/aspect（下面是暂借山茶花的占位值）。
+  christmas: { price: 18, rarity: "limited", season: { start: 11, end: 1 }, artReady: false, scale: [1.101, 1.296, 2.061, 2.162, 2.178], aspect: [1.013, 0.841, 0.607, 0.557, 0.577] },
 };
+
+/** 是否季节限定物种（有购买窗口） */
+export function isSeasonal(sp: SpeciesId): boolean {
+  return SPECIES[sp].season !== null;
+}
+
+/** 当前（JST）是否在该物种的购买窗口内；常驻物种恒为 true */
+export function speciesOnSale(sp: SpeciesId, now: number): boolean {
+  const season = SPECIES[sp].season;
+  if (!season) return true;
+  return monthInWindow(jstMonth(now), season.start, season.end);
+}
 
 export const BLOOM_DAYS = 10;
 export const HARVEST_STARS = 6;
@@ -68,7 +113,7 @@ export function defaultGarden(): GardenSave {
   return {
     version: 1,
     pots: [null, null, null],
-    seeds: { tulip: 0, daisy: 0, pansy: 0, sasanqua: 0 },
+    seeds: { tulip: 0, daisy: 0, pansy: 0, sasanqua: 0, christmas: 0 },
     gifted: false,
     album: {},
     totalHarvests: 0,
@@ -140,6 +185,10 @@ export function claimGift(g: GardenSave): boolean {
 }
 
 export function buySeed(species: SpeciesId): boolean {
+  // 美术未入册的物种一律不售卖（图鉴格先立着，图齐翻 artReady 后自动开售）
+  if (!SPECIES[species].artReady) return false;
+  // 季节窗口外不售卖；站长模式可越过窗口（测试用），与浇水越限同口径
+  if (!isOwnerMode() && !speciesOnSale(species, Date.now())) return false;
   // 站长模式：种子免费（花园是状态型玩法，买入即真实入包，与小屋的只读解锁覆盖不同）
   if (isOwnerMode()) {
     mutateGarden((g) => {

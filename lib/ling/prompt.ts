@@ -54,6 +54,7 @@ const NAVIGATION: Record<LingLocale, string> = {
 - 慕斯的小屋 /<locale>/games/room
 - 小屋家具城 /<locale>/games/room/furniture
 - 慕斯的花园 /<locale>/games/garden
+- 种子商店 /<locale>/games/garden/shop
 - 慕斯的衣橱 /<locale>/wardrobe
 - 收藏图鉴 /<locale>/collection`,
   jp: `## ナビゲーション（サイト内リンクのパス。<locale> は返信言語に対応する cn/jp/en）
@@ -68,6 +69,7 @@ const NAVIGATION: Record<LingLocale, string> = {
 - ムースのお部屋 /<locale>/games/room
 - お部屋家具タウン /<locale>/games/room/furniture
 - ムースのガーデン /<locale>/games/garden
+- 種屋さん /<locale>/games/garden/shop
 - ムースのクローゼット /<locale>/wardrobe
 - コレクション図鑑 /<locale>/collection`,
   en: `## Navigation (internal link paths; <locale> is cn/jp/en matching your reply language)
@@ -82,6 +84,7 @@ const NAVIGATION: Record<LingLocale, string> = {
 - Mousse's Room /<locale>/games/room
 - Furniture Town /<locale>/games/room/furniture
 - Mousse's Garden /<locale>/games/garden
+- Seed Shop /<locale>/games/garden/shop
 - Mousse's Closet /<locale>/wardrobe
 - Collection /<locale>/collection`,
 };
