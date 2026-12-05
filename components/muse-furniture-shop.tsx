@@ -223,6 +223,86 @@ export function MuseFurnitureShop() {
                     </div>
                   </div>
                 )}
+
+                {/* 等级预览排：买/升级前先看清四级外观与每级要攒的星。
+                    已达等级实图且可点切换展示（复用 setDisplayLevel）；下一级实图
+                    带价（Lv1 是购买价、其余是该级升级差价）；更高级同图涂黑剪影
+                    + 琥珀 ?，与图鉴 darkCell 同一套视觉语言（brightness(0)）。 */}
+                <div className="space-y-1.5">
+                  <p className="text-xs text-stone-500 dark:text-stone-400">{tf("previewLabel")}</p>
+                  <div className="grid grid-cols-4 gap-1.5">
+                    {Array.from({ length: MAX_LEVEL }, (_, i) => i + 1).map((l) => {
+                      const pThumb = furnitureLayers(def, l)?.alone[0];
+                      const reached = l <= lv;
+                      const isDisp = owned && disp === l;
+                      const stepPrice = l === 1 ? def.price : UPGRADE_COST[fid];
+                      const caption = (
+                        <>
+                          <p className="text-[10px] leading-tight text-stone-600 dark:text-stone-300">
+                            {tf("levelLabel", { level: l, name: tf(`levelNames.${l}`) })}
+                          </p>
+                          {isDisp ? (
+                            <p className="text-[10px] leading-tight font-medium text-rose-500 dark:text-rose-400">
+                              {tf("displayLabel")}
+                            </p>
+                          ) : !reached ? (
+                            <p className="text-[10px] leading-tight font-medium text-amber-600 dark:text-amber-400">
+                              ★ {stepPrice}
+                            </p>
+                          ) : null}
+                        </>
+                      );
+                      const imgBox = (dark: boolean) => (
+                        <div className="relative h-14 flex items-end justify-center pt-1.5 overflow-hidden">
+                          {pThumb && (
+                            // eslint-disable-next-line @next/next/no-img-element
+                            <img
+                              src={pThumb}
+                              alt=""
+                              className="max-h-full w-auto object-contain"
+                              style={dark ? { filter: "brightness(0)" } : undefined}
+                              draggable={false}
+                            />
+                          )}
+                          {dark && (
+                            <span
+                              className="absolute inset-0 flex items-center justify-center text-2xl font-bold text-amber-500 drop-shadow-[0_1px_2px_rgba(0,0,0,0.35)]"
+                              aria-hidden
+                            >
+                              ?
+                            </span>
+                          )}
+                        </div>
+                      );
+                      if (reached) {
+                        return (
+                          <button
+                            key={l}
+                            type="button"
+                            onClick={() => onDisplay(fid, l)}
+                            className={`rounded-lg border px-1 pb-1.5 text-center cursor-pointer transition-colors ${
+                              isDisp
+                                ? "border-rose-400 ring-1 ring-rose-400 bg-rose-50/60 dark:bg-rose-950/20"
+                                : "border-stone-200 dark:border-stone-700 hover:bg-white/70 dark:hover:bg-stone-800/60"
+                            }`}
+                          >
+                            {imgBox(false)}
+                            {caption}
+                          </button>
+                        );
+                      }
+                      return (
+                        <div
+                          key={l}
+                          className="rounded-lg border border-stone-200 dark:border-stone-700 px-1 pb-1.5 text-center"
+                        >
+                          {imgBox(l > lv + 1)}
+                          {caption}
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
               </div>
             </div>
           );
