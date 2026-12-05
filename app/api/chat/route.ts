@@ -44,7 +44,7 @@ export async function POST(req: Request) {
     } catch {
       return new NextResponse("bad_request", { status: 400 });
     }
-    const { messages, chatId, locale, page, provider, saveCode, saveRestore } = (body ?? {}) as {
+    const { messages, chatId, locale, page, provider, saveCode, saveRestore, saveHas } = (body ?? {}) as {
       messages?: unknown;
       chatId?: string;
       locale?: string;
@@ -52,6 +52,7 @@ export async function POST(req: Request) {
       provider?: string;
       saveCode?: unknown;
       saveRestore?: unknown;
+      saveHas?: unknown;
     };
     if (!Array.isArray(messages) || messages.length === 0) {
       return new NextResponse("bad_request", { status: 400 });
@@ -86,9 +87,10 @@ export async function POST(req: Request) {
     const { locale: resolvedLocale, prompt: systemContent } = buildSystemPrompt(locale, lastUserContent);
     // 页面感知：把「访客当前页面」追加到系统提示词末尾（校验在 buildPageContext 内）
     const pageContext = buildPageContext(resolvedLocale, page);
-    // 存档码入口：前端只在命中存档意图的那一轮带 saveCode、或本地恢复完成后
-    // 带 saveRestore（校验在 buildSaveContext 内）；服务端不经手存档的应用动作。
-    const saveContext = buildSaveContext(resolvedLocale, { saveCode, saveRestore });
+    // 存档码入口：前端只在命中存档意图的那一轮带 saveCode、本地恢复完成后
+    // 带 saveRestore、表示「我有存档码」的那一轮带 saveHas（校验在
+    // buildSaveContext 内）；服务端不经手存档的应用动作。
+    const saveContext = buildSaveContext(resolvedLocale, { saveCode, saveRestore, saveHas });
     const finalSystemContent = [systemContent, pageContext, saveContext]
       .filter(Boolean)
       .join("\n\n");
