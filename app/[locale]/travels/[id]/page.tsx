@@ -3,10 +3,32 @@ import { pageMetadata } from "@/lib/seo";
 import { TravelPagination } from "@/components/travel-pagination";
 import { ImageViewer } from "@/components/image-viewer"; 
 import Link from "next/link";
-import { notFound } from "next/navigation";
-import { getTranslations } from "next-intl/server";
+import { notFound, redirect } from "next/navigation";
+import { getTranslations, getLocale } from "next-intl/server";
 // 💡 1. 引入我们刚写好的平滑滚动组件
 import { ScrollLink } from "@/components/scroll-link";
+// 照片评论（2026-12-05）：服务端读写（service role 不进浏览器）、
+// 限流与地区解析全部照留言板口径。
+import { supabaseAdmin } from "@/lib/supabase-admin";
+import { revalidatePath } from "next/cache";
+import { headers } from "next/headers";
+import { Ratelimit } from "@upstash/ratelimit";
+import { Redis } from "@upstash/redis";
+import { reportInfraFailure } from "@/lib/alert";
+import { resolveIpRegion } from "@/lib/visits";
+import { photoKeyFromSrc, isMissingTableError } from "@/lib/photo-comments";
+import { PhotoComments } from "./photo-comments";
+import { RateLimitToast } from "@/components/rate-limit-toast";
+
+const redis = new Redis({
+  url: process.env.UPSTASH_REDIS_REST_URL!,
+  token: process.env.UPSTASH_REDIS_REST_TOKEN!,
+  signal: () => AbortSignal.timeout(2500), // 硬超时，理由同 middleware
+});
+const commentLimit = new Ratelimit({
+  redis,
+  limiter: Ratelimit.slidingWindow(3, "1 m"),
+});
 
 export async function generateMetadata({
   params,
@@ -33,16 +55,18 @@ export default async function TripDetailPage({
   searchParams 
 }: { 
   params: Promise<{ id: string, locale: string }>,
-  searchParams: Promise<{ p?: string }> 
+  searchParams: Promise<{ p?: string, cp?: string }> 
 }) {
   const { id } = await params;
-  const { p } = await searchParams;
+  const { p, cp } = await searchParams;
   
   const trip = getTripById(id);
   if (!trip) notFound();
 
   const t = await getTranslations("TripDetail");
   const tTrips = await getTranslations("Trips");
+  const locale = await getLocale();
+  const dateLocale = locale === 'cn' ? 'zh-CN' : locale === 'jp' ? 'ja-JP' : 'en-US';
 
   const currentPage = parseInt(p || "1");
   const totalPage = trip.photos.length;
@@ -50,8 +74,70 @@ export default async function TripDetailPage({
 
   if (!currentPhoto) notFound();
 
+  // --- 照片评论：按照片本体（photo_key）拉取，与页码解耦 ---
+  const photoKey = photoKeyFromSrc(currentPhoto.src);
+  const commentPageSize = 5;
+  const commentPage = Math.max(1, parseInt(cp || "1") || 1);
+  const cStart = (commentPage - 1) * commentPageSize;
+  const cEnd = cStart + commentPageSize - 1;
+
+  const { data: commentRows, count: commentCount, error: commentError } = await supabaseAdmin
+    .from('photo_comments')
+    .select('id,name,message,region,created_at', { count: 'exact' })
+    .eq('trip_id', id)
+    .eq('photo_key', photoKey)
+    .eq('hidden', false)
+    .order('created_at', { ascending: false })
+    .range(cStart, cEnd);
+
+  if (commentError && !isMissingTableError(commentError)) {
+    await reportInfraFailure('photo-comments/supabase', commentError);
+  }
+  const comments = commentError ? [] : (commentRows ?? []);
+  const totalCommentPages = Math.ceil((commentError ? 0 : commentCount || 0) / commentPageSize);
+
+  // Server Action：发表照片评论（限流/地区/限长照留言板口径；
+  // 注意不触发留言板的袴装解锁——那只认总留言板）
+  async function addComment(formData: FormData) {
+    'use server';
+
+    const headersList = await headers();
+    const ip = headersList.get("x-forwarded-for") ?? "127.0.0.1";
+    let success = true;
+    try {
+      ({ success } = await commentLimit.limit(`ratelimit_api_${ip}`));
+    } catch (err) {
+      await reportInfraFailure('photo-comments/redis-ratelimit', err);
+    }
+    if (!success) {
+      redirect(`/${locale}/travels/${id}?p=${currentPage}&error=ratelimit`);
+    }
+
+    const name = (formData.get('name') as string | null)?.trim().slice(0, 30);
+    const message = (formData.get('message') as string | null)?.trim().slice(0, 500);
+    if (!name || !message) return;
+
+    const clientIp = ip.split(",")[0].trim();
+    const region = await resolveIpRegion(clientIp);
+
+    const { error: insertError } = await supabaseAdmin
+      .from('photo_comments')
+      .insert([{ trip_id: id, photo_key: photoKey, name, message, region }]);
+
+    if (insertError) {
+      if (!isMissingTableError(insertError)) {
+        console.error("❌ 写入照片评论失败:", insertError.message);
+        await reportInfraFailure('photo-comments/insert', insertError);
+      }
+      return;
+    }
+
+    revalidatePath(`/${locale}/travels/${id}`);
+  }
+
   return (
     <div className="max-w-6xl mx-auto animate-in fade-in duration-1000 mt-8 pb-32">
+      <RateLimitToast />
       <div className="mb-8 px-4 lg:px-0">
         <Link href="/travels" className="inline-flex items-center gap-2 text-xs tracking-wider uppercase font-medium text-stone-500 hover:text-stone-900 dark:text-stone-400 dark:hover:text-stone-100 transition-colors group">
           <svg className="w-3 h-3 group-hover:-translate-x-1 transition-transform" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
@@ -119,6 +205,17 @@ export default async function TripDetailPage({
           <div className="mt-12">
             <TravelPagination tripId={id} currentPage={currentPage} totalPage={totalPage} />
           </div>
+
+          <PhotoComments
+            tripId={id}
+            photoIndex={currentPage}
+            comments={comments}
+            commentPage={commentPage}
+            totalCommentPages={totalCommentPages}
+            totalCount={commentError ? 0 : commentCount || 0}
+            addComment={addComment}
+            dateLocale={dateLocale}
+          />
         </main>
         
       </div>

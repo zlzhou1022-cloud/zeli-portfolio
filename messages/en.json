@@ -207,6 +207,17 @@
     "jump": "Jump",
     "error": "Please enter a page number between 1 and {max}"
   },
+  "PhotoComments": {
+    "title": "Photo Comments",
+    "formTitle": "Leave a note on this photo",
+    "namePlaceholder": "Your nickname",
+    "messagePlaceholder": "Say something about this photo...",
+    "submit": "Post comment",
+    "empty": "No comments on this photo yet — be the first to leave one.",
+    "count": "{count} in total",
+    "prev": "Prev",
+    "next": "Next"
+  },
   "Trips": {
     "tohoku-feb-2026": {
       "title": "Tohoku's Feburary: Snow & Festivals",
