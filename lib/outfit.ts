@@ -307,13 +307,23 @@ export const OUTFIT_LIFT_SCALE: Record<OutfitId, number> = {
  * default.side 已改按头高/脸高口径重校准（应然 0.89/0.94，取 0.91：
  * 头高 +2.5%、脸高 −3.6%）；default.bottom 复核无问题（头宽 −0.0%、
  * 眼距 +1.4%、眼宽 −2.8%），维持 1.21 不动。
+ * 追加复核（2026-12-05 晚，站长真机反馈两处）：sport.side 与 default.side
+ * 同病——侧探头是倾斜特写、头高/头宽比与站立图不同，头宽口径 1.13 下
+ * 实测头高 +52%、脸高 +67%，站长判「太大」；改按头高/脸高口径重校准
+ * （应然 0.74/0.68，两口径不可兼得，取 0.72：头高 −3.0%，脸高 +6.3%
+ * 残差来自倾斜特写的几何，与 default 眼距残差同类）。christmas.bottom
+ * 此前是 1.0 占位、从未校准：图虽已在源文件层校准过，但底探头按宽 100
+ * 渲染，圣诞站立头宽显示 74.1 而底图头宽仅 47.7/s，实测 −35.7%，站长
+ * 判「太小」；按头宽主导口径校准（应然 1.56，眼距交叉核对应然 1.47，
+ * 取 1.51：头宽 −2.9%、眼距 +2.8%）。详见
+ * muse-outfits/size-audit-2026-12-05-peek-sport-christmas.md。
  */
 export const OUTFIT_PEEK_SCALE: Record<OutfitId, { side: number; bottom: number }> = {
   default: { side: 0.91, bottom: 1.21 }, // side 经真机复核改按头高口径（原头宽口径 1.26 视觉偏大），见上注
-  sport: { side: 1.13, bottom: 0.91 },
+  sport: { side: 0.72, bottom: 0.91 }, // side 经真机复核改按头高口径（原头宽口径 1.13 视觉偏大），见上注
   school: { side: 1.04, bottom: 0.87 },
   hakama: { side: 1.04, bottom: 1.13 },
   travel: { side: 1.14, bottom: 1.12 },
   gardener: { side: 0.99, bottom: 0.79 },
-  christmas: { side: 1.0, bottom: 1.0 }, // 圣诞装不在本次审计范围（图已单独校准），倍率 1.0 保持现状
+  christmas: { side: 1.0, bottom: 1.51 }, // bottom 经真机复核按头宽口径校准（原占位 1.0 偏小 −36%），见上注；side 未复核、保持 1.0
 };
