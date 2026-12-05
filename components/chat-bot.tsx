@@ -22,6 +22,11 @@ type Message = {
   content: string;
   timestamp?: string;
   navPath?: string;
+  // 问码轮次标记：这一轮请求随附了访客本机的存档码（handleSend 的
+  // attachCode），值就是附带的那份本地码原文。渲染这类助手回复时以它为
+  // 唯一数据源生成复制块——模型对 1400+ 字符的逐字复述不可靠（生产实测
+  // 出现过转写截断），正文里的码只能当「码出现在这里」的定位信号。
+  saveCode?: string;
 };
 
 function formatTs(ts?: string): string {
@@ -61,32 +66,63 @@ function pickTimedGreeting(raw: unknown, fallback: string): string {
 // 慕斯发出的存档码是一长串（约 2800 字符），原样渲染会糊满屏还没法复制。
 // 渲染时把码从正文里摘出来收进 SaveCodeBlock 紧凑区块：正文照常显示，
 // 码只露头尾预览，点按钮复制完整原文。消息的存储内容一字不动——这里
-// 只做呈现层拆分，复制走的是摘出来的原文。
-// 只收「真码」：候选必须通过 inspectSaveCode 全套校验才折叠；模型写坏的
-// 码校验不过，就保持原文展示，不把坏码藏进按钮里。
+// 只做呈现层拆分。
+// 两条路径，数据源不同：
+// ① 普通轮次（splitSaveCode）：只收「真码」——候选必须通过 inspectSaveCode
+//    全套校验才折叠，复制载荷就是正文里摘出的原文；模型写坏的码校验不过，
+//    保持原文展示，不把坏码藏进按钮里。
+// ② 问码轮次（splitAttachedSaveCode）：判定只看消息上的 saveCode 标记
+//    （该轮请求附带了本机码），不猜文本。这类回复里模型给出的码只是定位
+//    信号——1400+ 字符的逐字复述不可靠（生产实测：页面提取约 1114 字符
+//    vs 存档区原文 1420 字符，转写截断后校验不过、折叠被守卫拒绝，访客
+//    只能看到原始长串）。所以无论正文里的码完整、截断还是写坏，一律摘掉
+//    换成复制块，载荷 = 附带的本地码原文（generateSaveCode 生成、天然
+//    合法）；正文里根本没出现码时也在末尾补出复制块，保证访客拿得到码。
 const SAVE_CODE_SPAN = /MS\d+-[A-Z2-7][A-Z2-7\s-]{6,}[A-Z2-7]/i;
+// 问码轮次的定位信号可以更宽：截断的码可能只剩很短一截。
+const SAVE_CODE_SPAN_LOOSE = /MS\d+-[A-Z2-7][A-Z2-7\s-]{2,}/i;
 
-function splitSaveCode(content: string): { text: string; code: string | null } {
+// 在正文里定位码段候选：优先认代码块围栏（慕斯按提示词规矩把码放进
+// ``` 块，整块摘走不留空壳），其次认裸码。span 是要从正文摘掉的整段
+// 原文，raw 是其中的码本体。
+function findSaveCodeCandidates(
+  content: string,
+  pattern: RegExp,
+): { span: string; raw: string }[] {
   const candidates: { span: string; raw: string }[] = [];
-  // 优先认代码块围栏：慕斯按提示词规矩把码放进 ``` 块，整块摘走不留空壳。
   const fence = content.match(/```[^\n`]*\n([\s\S]*?)```/);
   if (fence && fence.index !== undefined) {
-    const inner = fence[1].match(SAVE_CODE_SPAN);
+    const inner = fence[1].match(pattern);
     if (inner) candidates.push({ span: fence[0], raw: inner[0] });
   }
-  const bare = content.match(SAVE_CODE_SPAN);
+  const bare = content.match(pattern);
   if (bare) candidates.push({ span: bare[0], raw: bare[0] });
-  for (const c of candidates) {
+  return candidates;
+}
+
+function removeSpan(content: string, span: string): string {
+  const idx = content.indexOf(span);
+  if (idx < 0) return content;
+  return (content.slice(0, idx) + content.slice(idx + span.length))
+    .replace(/\n{3,}/g, "\n\n")
+    .trim();
+}
+
+function splitSaveCode(content: string): { text: string; code: string | null } {
+  for (const c of findSaveCodeCandidates(content, SAVE_CODE_SPAN)) {
     const code = c.raw.trim();
     if (!inspectSaveCode(code).ok) continue;
-    const idx = content.indexOf(c.span);
-    if (idx < 0) continue;
-    const text = (content.slice(0, idx) + content.slice(idx + c.span.length))
-      .replace(/\n{3,}/g, "\n\n")
-      .trim();
-    return { text, code };
+    return { text: removeSpan(content, c.span), code };
   }
   return { text: content, code: null };
+}
+
+function splitAttachedSaveCode(
+  content: string,
+  localCode: string,
+): { text: string; code: string } {
+  const [hit] = findSaveCodeCandidates(content, SAVE_CODE_SPAN_LOOSE);
+  return { text: hit ? removeSpan(content, hit.span) : content, code: localCode };
 }
 
 function SaveCodeBlock({ code }: { code: string }) {
@@ -162,6 +198,17 @@ export function ChatBot({ isQuotaFull }: { isQuotaFull: boolean }) {
 
   const suggestions = (t.raw("suggestions") as string[]) ?? [];
   const hasUserMsg = messages.some((m) => m.role === "user");
+  // 建议 chip 的可见性：普通问句只是空会话的开场引导，聊过就收起；但
+  // 「我有存档码」是功能入口不是开场白——历史存 localStorage 跨会话保留，
+  // 只按 hasUserMsg 判定会让回头访客（恰恰是最可能揣着码来恢复的人）
+  // 永远看不到它（2026-12-05 生产实测：底部建议区为空）。故该 chip 常驻：
+  // 会话开始后只留它一条，其余 chip 维持原口径。
+  const saveChip = suggestions.find((s) => looksLikeSaveCodeHas(s));
+  const visibleSuggestions = !hasUserMsg
+    ? suggestions
+    : saveChip
+      ? [saveChip]
+      : [];
 
   const handleStop = () => {
     abortRef.current?.abort();
@@ -380,7 +427,14 @@ export function ChatBot({ isQuotaFull }: { isQuotaFull: boolean }) {
 
         // 流式读取（AI SDK UI message stream）：逐行解析 data: JSON，
         // 累积 text-delta；tool-output-available 里的 navigate_to 结果渲染为跳转卡片（PR-D）。
-        const aiMsg: Message = { role: "assistant", content: "", timestamp: new Date().toISOString() };
+        // 问码轮次把附带的本地码标记在助手消息上：渲染时以它为复制块的
+        // 唯一数据源（见 splitAttachedSaveCode），不信模型转写。
+        const aiMsg: Message = {
+          role: "assistant",
+          content: "",
+          timestamp: new Date().toISOString(),
+          ...(attachCode ? { saveCode: attachCode } : {}),
+        };
         setMessages([...newMessages, aiMsg]);
         const reader = res.body.getReader();
         const decoder = new TextDecoder();
@@ -471,20 +525,25 @@ export function ChatBot({ isQuotaFull }: { isQuotaFull: boolean }) {
         }
         // g === "fail"：保留 Groq 侧的原分类（quota 优先于 fail 显示）
       }
+      // 问码轮次即使模型侧失败，兜底文案也带上 saveCode 标记：渲染时正文
+      // 里没有码段，复制块会补在末尾——访客问码时不该因为上游抖动拿不到码。
+      const turnSave = attachCode ? { saveCode: attachCode } : {};
       if (outcome === "session") {
         setSessionBlocked(true);
-        const errMsg: Message = { role: "assistant", content: t("sessionFull"), timestamp: new Date().toISOString() };
+        const errMsg: Message = { role: "assistant", content: t("sessionFull"), timestamp: new Date().toISOString(), ...turnSave };
         setMessages([...newMessages, errMsg]);
       } else if (outcome === "quota" || outcome === "busy") {
-        const errMsg: Message = { role: "assistant", content: t("quotaError"), timestamp: new Date().toISOString() };
+        const errMsg: Message = { role: "assistant", content: t("quotaError"), timestamp: new Date().toISOString(), ...turnSave };
         setMessages([...newMessages, errMsg]);
       } else if (outcome === "fail") {
         const errMsg: Message = { role: "assistant", content: t("connectionError"), timestamp: new Date().toISOString() };
         setMessages((prev) => {
           const last = prev[prev.length - 1];
           if (last && last.role === "assistant" && last.content === "") {
-            return [...newMessages, errMsg];
+            // 空回复被兜底文案整体替换：标记随文案走，复制块不丢。
+            return [...newMessages, { ...errMsg, ...turnSave }];
           }
+          // 已有部分流式内容时它自带复制块，兜底文案不再重复挂。
           return [...prev, errMsg];
         });
       }
@@ -536,12 +595,23 @@ export function ChatBot({ isQuotaFull }: { isQuotaFull: boolean }) {
               const isUser = m.role === "user";
               const ts = formatTs(m.timestamp);
               // 存档码折叠：流式生成中不拆（码还没到齐、校验也不会过），
-              // 落定后把码摘进一键复制区块，正文只留其余文字。
+              // 落定后把码摘进一键复制区块，正文只留其余文字。问码轮次
+              // （m.saveCode 有值）走本地码数据源，普通轮次走校验守卫。
               const split =
                 !isUser && m.content && !(isLoading && i === messages.length - 1)
-                  ? splitSaveCode(m.content)
+                  ? m.saveCode
+                    ? splitAttachedSaveCode(m.content, m.saveCode)
+                    : splitSaveCode(m.content)
                   : null;
               const bodyText = split ? split.text : m.content;
+              // 消息级「复制」：问码轮次复制正文+本地码，而不是模型转写
+              // （转写可能截断/写坏，复制走会过不了校验）。
+              const copyText =
+                m.saveCode && split
+                  ? split.text
+                    ? `${split.text}\n\n${m.saveCode}`
+                    : m.saveCode
+                  : m.content;
               return (
                 <div key={i} className={`flex flex-col ${isUser ? "items-end" : "items-start"}`}>
                   {ts && (
@@ -585,7 +655,7 @@ export function ChatBot({ isQuotaFull }: { isQuotaFull: boolean }) {
                   </div>
                   {m.content && (
                     <button
-                      onClick={() => handleCopy(i, m.content)}
+                      onClick={() => handleCopy(i, copyText)}
                       className="mt-1.5 px-1 text-[10px] tracking-wider uppercase text-stone-400 hover:text-stone-700 dark:hover:text-stone-200 transition-colors cursor-pointer"
                     >
                       {copiedIdx === i ? t("copied") : t("copy")}
@@ -620,9 +690,9 @@ export function ChatBot({ isQuotaFull }: { isQuotaFull: boolean }) {
             </div>
           )}
 
-          {!hasUserMsg && !isLoading && suggestions.length > 0 && (
+          {!isLoading && !pendingRestore && !sessionBlocked && visibleSuggestions.length > 0 && (
             <div className="px-4 pb-2 flex flex-wrap gap-2">
-              {suggestions.map((s) => (
+              {visibleSuggestions.map((s) => (
                 <button
                   key={s}
                   onClick={() => handleSend(s)}

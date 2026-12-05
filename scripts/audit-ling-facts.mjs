@@ -155,6 +155,10 @@ ok("chat-bot detects pasted save code", chatBotSrc.includes("findSaveCodeInText"
 ok("chat-bot attaches save code on ask", chatBotSrc.includes("looksLikeSaveCodeAsk"));
 ok("chat-bot flags saveHas on has-intent", chatBotSrc.includes("looksLikeSaveCodeHas"));
 ok("chat-bot folds assistant save code into copy block", chatBotSrc.includes("SaveCodeBlock"));
+// 问码轮次的复制块必须以本地附带码为数据源（模型转写不可靠），不许退回
+// 只认正文转写；「我有存档码」chip 必须常驻可见，不许只挂在空会话条件上。
+ok("chat-bot uses attached local code as copy-block source on ask turns", chatBotSrc.includes("splitAttachedSaveCode") && chatBotSrc.includes("saveCode: attachCode"));
+ok("chat-bot keeps save-code chip visible after conversation starts", chatBotSrc.includes("visibleSuggestions"));
 for (const p of [
   "app/[locale]/wardrobe/page.tsx",
   "app/[locale]/collection/page.tsx",
