@@ -120,5 +120,47 @@ ok("home-footer has no unspaced 周澤立", !footerSrc.includes("周澤立"));
 ok("en metadata title uses 周　澤立", (msgs.en.Metadata?.title || "").includes(JP_NAME_SPACED));
 ok("en metadata has no unspaced 周澤立", !(msgs.en.Metadata?.title || "").includes("周澤立") && !(msgs.en.Metadata?.description || "").includes("周澤立"));
 
+// 7) 存档码（2026-12-05 定版）：编解码与四处入口 + 聊天入口的关键接线不许悄悄掉。
+//    往返正确性由 scripts/test-save-code.mjs 单独自检，这里只查接线与覆盖面。
+const saveCodeSrc = read("lib/save-code.ts");
+for (const key of [
+  "muse_room_v1",
+  "muse_garden_v1",
+  "muse_memories_v1",
+  "muse_outfit",
+  "muse_stamps",
+  "ling_game_best",
+  "muse_quiz_correct",
+  "muse_guestbook_posted",
+  "muse_toasted_",
+]) {
+  ok(`save-code covers ${key}`, saveCodeSrc.includes(`"${key}`) || saveCodeSrc.includes(`"${key}"`));
+}
+ok("save-code excludes owner mode", !saveCodeSrc.includes('"muse_owner_mode"'));
+const codecSrc = read("lib/save-code-codec.mjs");
+ok("codec has MS1 prefix", codecSrc.includes('SAVE_CODE_PREFIX = "MS1"'));
+ok("prompt has SAVE_CODE section", prompt.includes("SAVE_CODE"));
+ok("prompt save-code rule is verbatim-only", prompt.includes("逐字原样复述"));
+const saveContext = read("lib/ling/save-context.ts");
+ok("save-context has verbatim rule (cn)", saveContext.includes("逐字原样发给他"));
+const routeSrc = read("app/api/chat/route.ts");
+ok("chat route accepts saveCode", routeSrc.includes("saveCode"));
+ok("chat route accepts saveRestore", routeSrc.includes("saveRestore"));
+const chatBotSrc = read("components/chat-bot.tsx");
+ok("chat-bot detects pasted save code", chatBotSrc.includes("findSaveCodeInText"));
+ok("chat-bot attaches save code on ask", chatBotSrc.includes("looksLikeSaveCodeAsk"));
+for (const p of [
+  "app/[locale]/wardrobe/page.tsx",
+  "app/[locale]/collection/page.tsx",
+  "app/[locale]/games/room/page.tsx",
+  "app/[locale]/games/room/furniture/page.tsx",
+]) {
+  ok(`save-code section mounted on ${p}`, read(p).includes("SaveCodeSection"));
+}
+for (const lang of ["cn", "jp", "en"]) {
+  ok(`SaveCode messages present (${lang})`, Boolean(msgs[lang].SaveCode?.title && msgs[lang].SaveCode?.errChecksum));
+  ok(`ChatBot save-restore strings present (${lang})`, Boolean(msgs[lang].ChatBot?.saveRestoreTitle && msgs[lang].ChatBot?.saveCodeBadChecksum));
+}
+
 console.log(failures === 0 ? "[FACT AUDIT] ALL OK" : `[FACT AUDIT] ${failures} FAILURE(S)`);
 process.exit(failures === 0 ? 0 : 1);
