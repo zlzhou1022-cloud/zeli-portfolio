@@ -41,7 +41,7 @@ export function TravelPagination({ tripId, currentPage, totalPage }: Props) {
   };
 
   return (
-    <div className="space-y-8 mt-16 pb-20">
+    <div className="space-y-8 mt-16">
       {/* 报错提示 */}
       {error && (
         <div className="fixed top-20 left-1/2 -translate-x-1/2 z-50 animate-in slide-in-from-top-4">
