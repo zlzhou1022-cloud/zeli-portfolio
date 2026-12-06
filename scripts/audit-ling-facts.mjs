@@ -3,7 +3,7 @@
 // 目的：新增游记/页面后，先跑这支脚本再上线——它拦的是今晚三类事故的病根：
 // 事实缺失（页面/游记没进事实区）、索引对不上（说明条数≠照片数）、导航缺路径。
 // 用法：node scripts/audit-ling-facts.mjs ；有 FAIL 时退出码 1。
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
 
@@ -194,6 +194,20 @@ ok("photo comments never unlock hakama outfit", !photoCommentsUi.includes("markG
 for (const lang of ["cn", "jp", "en"]) {
   ok(`PhotoComments messages present (${lang})`, Boolean(msgs[lang].PhotoComments?.title && msgs[lang].PhotoComments?.submit && msgs[lang].PhotoComments?.empty));
 }
+
+// 9) Google 搜索流量（2026-12-06）：服务账号取数层 + 日报内部接口 + 监控卡
+//    三处接线不许悄悄掉（只查存在与关键接线，真实数据靠服务账号 env）。
+ok("search-console lib exists", existsSync(join(root, "lib/search-console.ts")));
+const gscLib = read("lib/search-console.ts");
+ok("search-console reads service-account env", gscLib.includes("GSC_SERVICE_ACCOUNT_JSON"));
+ok("search-console scopes webmasters.readonly", gscLib.includes("webmasters.readonly"));
+ok("daily-search route exists", existsSync(join(root, "app/api/internal/daily-search/route.ts")));
+const dailySearchRoute = read("app/api/internal/daily-search/route.ts");
+ok("daily-search route uses service-key bearer auth", dailySearchRoute.includes("SUPABASE_SERVICE_ROLE_KEY") && dailySearchRoute.includes("timingSafeEqual"));
+ok("daily-search route rejects with 401", dailySearchRoute.includes("status: 401"));
+ok("daily-search route degrades with configured:false", dailySearchRoute.includes("configured: false"));
+const monitorSrc = read("app/admin/monitor/page.tsx");
+ok("monitor mounts Google search traffic card", monitorSrc.includes("Google 搜索流量") && monitorSrc.includes("getSearchConsoleSummary"));
 
 console.log(failures === 0 ? "[FACT AUDIT] ALL OK" : `[FACT AUDIT] ${failures} FAILURE(S)`);
 process.exit(failures === 0 ? 0 : 1);

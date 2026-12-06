@@ -6,6 +6,7 @@ import { redirect } from "next/navigation";
 import { AdminThemeToggle } from "../guestbook/admin-theme-toggle"; // 复用你的暗黑模式按钮
 import { getGroqQuota, getGeminiStatus, getLastProbeAt, probeQuota } from "@/lib/ling/quota";
 import { getRecentVisits, jstDateString } from "@/lib/visits";
+import { getSearchConsoleSummary } from "@/lib/search-console";
 import { QuotaAutoRefresh } from "./quota-auto-refresh";
 import { ProbeButton } from "./probe-button";
 // 💡 1. 顶部引入 Redis
@@ -94,6 +95,9 @@ export default async function MonitorDashboardPage() {
       .gte('created_at', todayStartUtc);
     if (!pcError) todayPhotoCommentCount = count ?? 0;
   }
+
+  // --- Google 搜索流量（2026-12-06）：服务账号未配置/接口失败时降级，绝不拖垮整页 ---
+  const gsc = await getSearchConsoleSummary();
 
   // --- 聊天额度快照（2026-11-19 站长要求：管理员界面实时剩余额度）---
   const groqQuota = await getGroqQuota();
@@ -232,6 +236,79 @@ export default async function MonitorDashboardPage() {
             </span>
           </Link>
         )}
+
+        {/* Google 搜索流量（2026-12-06）：GSC 官方接口经服务账号取数（lib/search-console），
+            窗口截至 3 天前（数据延迟约 3 天）；未配置时整卡只显示一行提示。 */}
+        <section className="bg-white dark:bg-slate-900 p-6 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-800 transition-colors">
+          <div className="flex flex-wrap items-baseline justify-between gap-2 mb-4">
+            <h2 className="text-lg font-bold text-slate-900 dark:text-slate-100">🔍 Google 搜索流量</h2>
+            {gsc.totals28 && (
+              <p className="text-xs text-slate-400">
+                数据窗口 {gsc.totals28.windowStart} ～ {gsc.totals28.windowEnd}（Google 数据延迟约 3 天）
+              </p>
+            )}
+          </div>
+          {!gsc.configured ? (
+            <p className="text-sm text-slate-500 dark:text-slate-400">尚未配置（等待服务账号）</p>
+          ) : !gsc.totals28 ? (
+            <p className="text-sm text-slate-500 dark:text-slate-400">暂无数据</p>
+          ) : (
+            <>
+              <div className="grid grid-cols-3 gap-4">
+                <div>
+                  <p className="text-xs text-slate-500 dark:text-slate-400">近 28 天点击</p>
+                  <p className="mt-1 text-2xl font-bold text-slate-900 dark:text-slate-100">{gsc.totals28.clicks.toLocaleString()}</p>
+                </div>
+                <div>
+                  <p className="text-xs text-slate-500 dark:text-slate-400">近 28 天展示</p>
+                  <p className="mt-1 text-2xl font-bold text-slate-900 dark:text-slate-100">{gsc.totals28.impressions.toLocaleString()}</p>
+                </div>
+                <div>
+                  <p className="text-xs text-slate-500 dark:text-slate-400">平均排名</p>
+                  <p className="mt-1 text-2xl font-bold text-slate-900 dark:text-slate-100">{gsc.totals28.position ? gsc.totals28.position.toFixed(1) : "—"}</p>
+                </div>
+              </div>
+              {gsc.totals7 && (
+                <p className="mt-3 text-sm text-slate-600 dark:text-slate-300">
+                  近 7 天：点击 {gsc.totals7.clicks.toLocaleString()} · 展示 {gsc.totals7.impressions.toLocaleString()}
+                  {gsc.totals7.position ? ` · 平均排名 ${gsc.totals7.position.toFixed(1)}` : ""}
+                </p>
+              )}
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mt-4">
+                <div>
+                  <h3 className="text-sm font-semibold text-slate-900 dark:text-slate-100 mb-2">热门查询（近 28 天）</h3>
+                  {gsc.topQueries.length === 0 ? (
+                    <p className="text-sm text-slate-400">暂无数据</p>
+                  ) : (
+                    <ul className="space-y-1.5">
+                      {gsc.topQueries.slice(0, 5).map((r) => (
+                        <li key={r.key} className="flex items-baseline justify-between gap-3 text-sm">
+                          <span className="text-slate-700 dark:text-slate-200 truncate">{r.key}</span>
+                          <span className="shrink-0 text-xs text-slate-500 dark:text-slate-400">点击 {r.clicks.toLocaleString()} · 展示 {r.impressions.toLocaleString()}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
+                <div>
+                  <h3 className="text-sm font-semibold text-slate-900 dark:text-slate-100 mb-2">热门页面（近 28 天）</h3>
+                  {gsc.topPages.length === 0 ? (
+                    <p className="text-sm text-slate-400">暂无数据</p>
+                  ) : (
+                    <ul className="space-y-1.5">
+                      {gsc.topPages.slice(0, 5).map((r) => (
+                        <li key={r.key} className="flex items-baseline justify-between gap-3 text-sm">
+                          <span className="font-mono text-[13px] text-slate-700 dark:text-slate-200 truncate">{r.key.replace("https://zeli-portfolio.vercel.app", "") || "/"}</span>
+                          <span className="shrink-0 text-xs text-slate-500 dark:text-slate-400">点击 {r.clicks.toLocaleString()} · 展示 {r.impressions.toLocaleString()}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
+              </div>
+            </>
+          )}
+        </section>
 
         {/* 近 7 天访客：按不同 IP 统计（middleware 按 JST 日期记录，8 天自动过期）。
             位置为 IP 定位：国家 · 一级行政区（省/县/州）· 城市。本页每 30 秒自动刷新。 */}
