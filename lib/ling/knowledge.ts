@@ -183,8 +183,9 @@ function buildKnowledgeInner(locale: LingLocale, captionLevel: CaptionLevel): st
     const total = trip.photos.length;
     lines.push(`- ${t.title}（id: ${trip.id}）｜${trip.date}｜${total} ${h.photosUnit}`);
     const captions = trip.photos.map((_, i) => t.photos[String(i + 1)]).filter(Boolean);
-    // 逐图说明只是背景索引：访客问某辑细节时她有 get_trip_detail 工具现查，
-    // 常驻提示词里的说明按上面的等级降级，索引行（标题/日期/张数）永不丢。
+    // 逐图说明不进常驻（第二批，2026-12-05）：captionLevel 恒为 3 时 shown 为空，
+    // 下方循环自然不输出；保留分级机制是给守卫与审计留口径，照片细节一律走工具
+    // （数据层 lib/ling/photo-data.ts）。索引行（标题/日期/张数）永不丢。
     const shown = captions.slice(0, CAPTION_LIMITS[captionLevel]);
     shown.forEach((caption, i) => {
       // 带上 travel-data 的短关键词（如「睡魔面部」「生剥鬼下山」），帮模型把照片与祭典/地点对准，避免混淆相近条目。
@@ -198,19 +199,18 @@ function buildKnowledgeInner(locale: LingLocale, captionLevel: CaptionLevel): st
 }
 
 export function buildKnowledge(locale: LingLocale): string {
-  // v2.6 瘦身（2026-11-19）：常驻说明默认从 2 张/辑起（原 0=全量）。理由：
-  // 全量 35 条说明约 1300 字 ≈ 800 词元，而游记细节类问题按 TOOLS_GUIDE 本来
-  // 就走 get_trip_detail / search_photos 现查同一批数据，常驻全量是双份付费；
-  // 每辑留 2 张保留「这辑大概拍了什么」的手感，细节精度由工具保证。
-  for (const level of [2, 3] as CaptionLevel[]) {
-    const built = buildKnowledgeInner(locale, level);
-    if (estimateTokens(built) <= MAX_KNOWLEDGE_TOKENS) return built;
-  }
+  // 提示词压缩第二批（2026-12-05，站长定案）：逐图说明**全部撤出常驻**。
+  // 照片数据已结构化进 lib/ling/photo-data.ts（图说/标签/地点/关联全部由
+  // travel-data + messages 派生），慕斯问到任何具体照片都走 get_trip_detail /
+  // search_photos 现查——工具返回比常驻样本更全（116 张全量 vs 原每辑 2 张），
+  // 常驻只保留游记索引行（标题/日期/张数）与旅行覆盖事实。
+  // 此前（2026-11-19 起）常驻的是 L2 每辑 2 张样本，约 800–900 token/语种。
+  const built = buildKnowledgeInner(locale, 3);
+  if (estimateTokens(built) <= MAX_KNOWLEDGE_TOKENS) return built;
   // 连「仅索引」都超限 = 核心事实本身太长，必须人工精简（与 ChatGPT 讨论定的断言）。
   // 线上不抛错断聊（保可用性），但留一条醒目错误日志，审计脚本也会拦住。
-  const indexOnly = buildKnowledgeInner(locale, 3);
   console.error(
-    `[ling] knowledge for ${locale} is ~${estimateTokens(indexOnly)} tokens at index-only level (max ${MAX_KNOWLEDGE_TOKENS}). Core facts must be trimmed manually.`
+    `[ling] knowledge for ${locale} is ~${estimateTokens(built)} tokens at index-only level (max ${MAX_KNOWLEDGE_TOKENS}). Core facts must be trimmed manually.`
   );
-  return indexOnly;
+  return built;
 }
