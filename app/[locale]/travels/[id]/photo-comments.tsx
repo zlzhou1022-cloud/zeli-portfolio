@@ -52,7 +52,7 @@ export function PhotoComments({
   };
 
   return (
-    <section id="photo-comments" className="mt-16 scroll-mt-24">
+    <section id="photo-comments" className="mt-8 scroll-mt-24">
       <div className="flex items-baseline justify-between mb-8">
         <h2 className="text-xs tracking-[0.2em] uppercase text-stone-400 dark:text-stone-500 font-medium">
           {t("title")}
@@ -62,7 +62,7 @@ export function PhotoComments({
         )}
       </div>
 
-      <div className="border border-stone-200 dark:border-stone-800 p-6 md:p-8 mb-12 bg-white dark:bg-stone-950 transition-colors">
+      <div className="border border-stone-200 dark:border-stone-800 p-6 md:p-8 mb-8 bg-white dark:bg-stone-950 transition-colors">
         <h3 className="text-base font-serif text-stone-900 dark:text-stone-100 mb-5 pb-4 border-b border-stone-200 dark:border-stone-800">
           {t("formTitle")}
         </h3>
