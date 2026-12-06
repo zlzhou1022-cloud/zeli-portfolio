@@ -317,13 +317,23 @@ export const OUTFIT_LIFT_SCALE: Record<OutfitId, number> = {
  * 判「太小」；按头宽主导口径校准（应然 1.56，眼距交叉核对应然 1.47，
  * 取 1.51：头宽 −2.9%、眼距 +2.8%）。详见
  * muse-outfits/size-audit-2026-12-05-peek-sport-christmas.md。
+ * 四套补复核（2026-12-06，站长批准一并复核）：school / hakama / travel /
+ * gardener 的 side 此前仍是头宽口径值，按头高/脸高口径逐套复测后全部
+ * 偏大（现值下头高实测 +25% / +23% / +36% / +22%），同法重校准：
+ * school 1.04→0.81（应然 0.83/0.75，头高 −2.7%，脸高 +7.8% 残差）、
+ * hakama 1.04→0.84（应然 0.85/0.83，头高 −1.0%、脸高 +1.3%）、
+ * travel 1.14→0.82（应然 0.84/0.76，头高 −2.3%，脸高 +8.3% 残差）、
+ * gardener 0.99→0.82（应然 0.81/0.83，头高 +0.8%、脸高 −1.6%）。
+ * school/travel 的脸高残差与 sport 同类（倾斜特写眼→下巴纵向占比
+ * 天生偏大，两口径不可兼得，以头高为准）。四套 bottom 均未动。详见
+ * muse-outfits/size-audit-2026-12-06-peek-side-four.md。
  */
 export const OUTFIT_PEEK_SCALE: Record<OutfitId, { side: number; bottom: number }> = {
   default: { side: 0.91, bottom: 1.21 }, // side 经真机复核改按头高口径（原头宽口径 1.26 视觉偏大），见上注
   sport: { side: 0.72, bottom: 0.91 }, // side 经真机复核改按头高口径（原头宽口径 1.13 视觉偏大），见上注
-  school: { side: 1.04, bottom: 0.87 },
-  hakama: { side: 1.04, bottom: 1.13 },
-  travel: { side: 1.14, bottom: 1.12 },
-  gardener: { side: 0.99, bottom: 0.79 },
+  school: { side: 0.81, bottom: 0.87 }, // side 2026-12-06 按头高口径补复核（原头宽口径 1.04，实测头高 +25%），见上注
+  hakama: { side: 0.84, bottom: 1.13 }, // side 同上（原 1.04，实测头高 +23%）
+  travel: { side: 0.82, bottom: 1.12 }, // side 同上（原 1.14，实测头高 +36%）
+  gardener: { side: 0.82, bottom: 0.79 }, // side 同上（原 0.99，实测头高 +22%）
   christmas: { side: 1.0, bottom: 1.51 }, // bottom 经真机复核按头宽口径校准（原占位 1.0 偏小 −36%），见上注；side 未复核、保持 1.0
 };
