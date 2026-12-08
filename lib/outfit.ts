@@ -110,7 +110,11 @@ export function photoPrefectures(): string[] {
 
 export function poseSrc(outfit: OutfitId, pose: PoseName): string {
   const file = POSE_FILES[pose];
-  return outfit === "default" ? `/muse-pet/${file}` : `/muse-pet/${outfit}/${file}`;
+  const base = outfit === "default" ? `/muse-pet/${file}` : `/muse-pet/${outfit}/${file}`;
+  // 圣诞 lifted 2026-12-08 换图（拎后领版）：URL 不变时浏览器/CDN 可能继续
+  // 发旧图缓存，给该图单独加版本号破缓存（站内 ?v= 先例同 travel-data）。
+  if (outfit === "christmas" && pose === "lifted") return `${base}?v=20261208`;
+  return base;
 }
 
 function readStamps(): string[] {
@@ -290,8 +294,10 @@ export const OUTFIT_LIFT_SCALE: Record<OutfitId, number> = {
   hakama: 1.07,
   travel: 1.05,
   gardener: 1.2,
-  christmas: 1.58, // 实测校准：lifted 人物尺度本身正确（头宽与站立图一致），身高短
-  // 37% 是帽锥占上部 + 蜷腿所致，文件不缩放、由展示层按 553/350 补偿
+  christmas: 1.0, // 2026-12-08 换拎后领版 lifted 后按头部口径重校准：新图头高
+  // ≈210px（发顶 y≈8 → 下巴 y≈218），站立图 look 头高 ≈210px（发顶 y≈8 →
+  // 下巴 y≈218），两图同为 560 高、同高渲染，头高相等故系数 1.0。旧图 1.58
+  // 是给帽锥版的身高补偿（553/350），新图人物满图、帽锥已无，不再适用。
 };
 
 /**
