@@ -17,9 +17,11 @@ import {
 export function MuseWardrobe() {
   const tw = useTranslations("Wardrobe");
   const [current, setCurrent] = useState<OutfitId>("default");
+  const [mounted, setMounted] = useState(false);
   const [, setTick] = useState(0);
 
   useEffect(() => {
+    setMounted(true);
     setCurrent(getCurrentOutfit());
     const sync = () => setCurrent(getCurrentOutfit());
     const bump = () => setTick((n) => n + 1);
@@ -31,9 +33,18 @@ export function MuseWardrobe() {
     };
   }, []);
 
+  // 已解锁的排前面（站长 2026-12-15）：组内保持原有顺序（稳定排序）。
+  // 解锁判定读 localStorage，SSR 时只有默认装解锁——挂载后再排序，避免水合不一致。
+  const outfits = visibleOutfits();
+  const ordered = mounted
+    ? [...outfits].sort(
+        (a, b) => Number(outfitStatus(b).unlocked) - Number(outfitStatus(a).unlocked),
+      )
+    : outfits;
+
   return (
     <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
-      {visibleOutfits().map((id) => {
+      {ordered.map((id) => {
         const st = outfitStatus(id);
         const ready = OUTFIT_READY.includes(id);
         const wearing = current === id;
