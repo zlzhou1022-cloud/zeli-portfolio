@@ -213,8 +213,6 @@ export function LingMascot() {
   const suppressClickRef = useRef(0);
   const introShownRef = useRef(false);
   const lastPoolPickRef = useRef("");
-  // 首页相册推荐的点击轮换游标（null = 本次会话还没点过，首次点击从当日种子那本开始）
-  const homeAlbumIdxRef = useRef<number | null>(null);
   const reactionIdxRef = useRef(0);
   const reactionTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const leaveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -343,12 +341,15 @@ export function LingMascot() {
   const buildPool = (info: PageInfo): string[] | null => {
     switch (info.kind) {
       case "home": {
-        // 首页点击慕斯 = 依次介绍 9 本相册（站长 2026-12-15 改版：原先按 JST
-        // 日期种子每天只推一本，站长要求改成每次点击换一本）。顺序推进在
-        // toggleBubble 里做；这里只给池子。albumTips 缺失时回退 guide 指引句。
+        // 首页点击台词三选一等概率（站长 2026-12-15 定版）：2 句导航指引
+        // 各 1/3，1 句相册介绍 1/3——相册那句每次从 9 本里随机抽一本。
+        // 抽取在每次打开气泡调用 buildPool 时发生，所以每点一次重抽。
+        const guide = [...((tg.raw("home.guide") as string[]) ?? [])];
         const tips = tg.raw("home.albumTips") as string[];
-        if (Array.isArray(tips) && tips.length > 0) return tips;
-        return [...((tg.raw("home.guide") as string[]) ?? [])];
+        if (Array.isArray(tips) && tips.length > 0) {
+          guide.push(tips[Math.floor(Math.random() * tips.length)]);
+        }
+        return guide;
       }
       case "games":
         return (tg.raw("games.guide") as string[]) ?? [];
@@ -670,16 +671,11 @@ export function LingMascot() {
     const pool = buildPool(info);
     if (pool && pool.length > 0) {
       if (info.kind === "home") {
-        // 首页相册推荐按点击顺序轮换：每次打开气泡换下一本，9 本循环；
-        // 起点取当日 JST 种子那本，与旧版「每日一本」衔接。
-        if (homeAlbumIdxRef.current === null) {
-          const day = Math.floor((Date.now() + 9 * 3600_000) / 86400_000);
-          homeAlbumIdxRef.current = day % pool.length;
-        }
-        const idx = homeAlbumIdxRef.current % pool.length;
-        homeAlbumIdxRef.current = idx + 1;
-        lastPoolPickRef.current = pool[idx];
-        setPageLine(pool[idx]);
+        // 首页三句等概率随机（2 指引 + 1 相册介绍），不做防重复——
+        // 防重复会把每句的 1/3 概率抽歪（站长 2026-12-15 定版）。
+        const pick = pool[Math.floor(Math.random() * pool.length)];
+        lastPoolPickRef.current = pick;
+        setPageLine(pick);
       } else {
         setPageLine(pickFromPool(pool));
       }
