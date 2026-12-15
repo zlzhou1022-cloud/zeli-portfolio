@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
 import { getCurrentOutfit, poseSrc, type OutfitId } from "@/lib/outfit";
@@ -26,6 +26,7 @@ import {
   waterAll,
 } from "@/lib/garden";
 import { backfillMemories, hasMemory, loadMemories, recordMemory } from "@/lib/memories";
+import { NoticeToast } from "@/components/notice-toast";
 
 // 室内花园（小屋二期）：花架点进来。种花靠浇水日推进、漏浇只暂停、开花可收可留。
 // 状态在 lib/garden.ts（localStorage），星星与小屋共用钱包（lib/room）。
@@ -50,7 +51,20 @@ export function MuseGarden() {
   const [selected, setSelected] = useState<number | null>(null);
   const [line, setLine] = useState("");
   const [wateredIdx, setWateredIdx] = useState<number | null>(null);
-  const [notice, setNotice] = useState("");
+  const [notice, setNotice] = useState<{ msg: string; kind: "ok" | "err" } | null>(null);
+  const noticeTimer = useRef<number | undefined>(undefined);
+
+  // 提示走屏幕底部浮层（与家具城/种子商店/小屋一致，2026-12-15）：原先渲染在
+  // 场景下方计数栏里，滚到下方操作时看不见且不自动消失。
+  const flash = (msg: string, kind: "ok" | "err" = "ok") => {
+    setNotice({ msg, kind });
+    window.clearTimeout(noticeTimer.current);
+    noticeTimer.current = window.setTimeout(() => setNotice(null), 4200);
+  };
+  const clearNotice = () => {
+    window.clearTimeout(noticeTimer.current);
+    setNotice(null);
+  };
 
   const refresh = () => {
     setGarden(loadGarden());
@@ -98,14 +112,14 @@ export function MuseGarden() {
       setWateredIdx(idx);
       setTimeout(() => setWateredIdx(null), 1100);
       setLine(pick(t.raw("lines.water") as string[]));
-      setNotice("");
+      clearNotice();
     } else if (res === "bloomed") {
       setWateredIdx(idx);
       setTimeout(() => setWateredIdx(null), 1100);
       setLine(pick(t.raw("lines.bloom") as string[]));
       recordMemory("first_bloom", "bloom", nowMs());
     } else if (res === "already") {
-      setNotice(t("wateredToday"));
+      flash(t("wateredToday"), "err");
     }
   };
 
@@ -115,7 +129,8 @@ export function MuseGarden() {
       refresh();
       setSelected(null);
       setLine(pick(t.raw("lines.harvest") as string[]));
-      setNotice(res.bonus > 0 ? t("harvestMilestone", { bonus: res.bonus }) : "");
+      if (res.bonus > 0) flash(t("harvestMilestone", { bonus: res.bonus }));
+      else clearNotice();
       recordMemory("first_harvest", "harvest", nowMs());
     }
   };
@@ -124,10 +139,10 @@ export function MuseGarden() {
     const res = waterAll(nowMs());
     refresh();
     if (res.watered === 0) {
-      setNotice(t("waterAllNone"));
+      flash(t("waterAllNone"), "err");
       return;
     }
-    setNotice(t("waterAllDone", { count: res.watered }));
+    flash(t("waterAllDone", { count: res.watered }));
     setLine(pick(t.raw(res.bloomed > 0 ? "lines.bloom" : "lines.water") as string[]));
     if (res.bloomed > 0) recordMemory("first_bloom", "bloom", nowMs());
   };
@@ -136,7 +151,7 @@ export function MuseGarden() {
     if (plantSeed(idx, sp, nowMs())) {
       refresh();
       setLine(pick(t.raw("lines.plant") as string[]));
-      setNotice("");
+      clearNotice();
     }
   };
 
@@ -172,7 +187,7 @@ export function MuseGarden() {
                 aria-label={plant ? t(`speciesNames.${plant.species}`) : t("emptyPot")}
                 onClick={() => {
                   setSelected(selected === i ? null : i);
-                  setNotice("");
+                  clearNotice();
                 }}
                 className={`absolute cursor-pointer transition-transform ${wateredIdx === i ? "garden-sway" : ""} ${selected === i ? "drop-shadow-[0_0_6px_rgba(217,164,65,0.9)]" : ""}`}
                 style={{ left: `${potCx(i) - wPct / 2}%`, bottom: "1.4%", height: `${h}%` }}
@@ -220,7 +235,6 @@ export function MuseGarden() {
         >
           💧 {t("waterAll")}
         </button>
-        {notice && <span className="text-sm text-rose-500">{notice}</span>}
       </div>
 
       {/* 选中花盆的操作面板 */}
@@ -323,6 +337,8 @@ export function MuseGarden() {
           ))}
         </ul>
       </div>
+
+      <NoticeToast notice={notice?.msg ?? null} kind={notice?.kind} />
     </div>
   );
 }
