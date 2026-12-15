@@ -25,6 +25,7 @@ import {
   type RoomSave,
 } from "@/lib/room";
 import { recordMemory } from "@/lib/memories";
+import { NoticeToast } from "@/components/notice-toast";
 
 // 小屋家具城（小屋玩法内的家具页，一期页面拆分 2026-12-05）：购买/逐件升级/
 // 外观切换/装修基金领取都在这里。规则全在 lib/room.ts，本组件只渲染与调度。
@@ -32,7 +33,7 @@ export function MuseFurnitureShop() {
   const tf = useTranslations("Furniture");
   const tr = useTranslations("Room");
   const [save, setSave] = useState<RoomSave | null>(null);
-  const [notice, setNotice] = useState<string | null>(null);
+  const [notice, setNotice] = useState<{ msg: string; kind: "ok" | "err" } | null>(null);
   const saveRef = useRef<RoomSave | null>(null);
   const noticeTimer = useRef<number | undefined>(undefined);
 
@@ -55,8 +56,8 @@ export function MuseFurnitureShop() {
     };
   }, []);
 
-  const flash = (msg: string) => {
-    setNotice(msg);
+  const flash = (msg: string, kind: "ok" | "err" = "ok") => {
+    setNotice({ msg, kind });
     window.clearTimeout(noticeTimer.current);
     noticeTimer.current = window.setTimeout(() => setNotice(null), 4200);
   };
@@ -99,7 +100,7 @@ export function MuseFurnitureShop() {
       flash(tf("boughtLine"));
       recordMemory("furniture", fid);
     } else {
-      flash(tf("notEnough"));
+      flash(tf("notEnough"), "err");
     }
   };
 
@@ -108,7 +109,8 @@ export function MuseFurnitureShop() {
     commit((s) => {
       ok = upgradeFurniture(s, fid);
     });
-    flash(ok ? tf("upgradedLine") : tf("notEnough"));
+    if (ok) flash(tf("upgradedLine"));
+    else flash(tf("notEnough"), "err");
   };
 
   const onDisplay = (fid: FurnitureId, lv: number) => {
@@ -133,7 +135,6 @@ export function MuseFurnitureShop() {
           ★ {owner ? "∞" : save.stars}{" "}
           <span className="text-stone-500 dark:text-stone-400 font-normal">{tf("starsLabel")}</span>
         </span>
-        {notice && <span className="text-sm text-amber-700 dark:text-amber-300">{notice}</span>}
       </div>
 
       {/* 新手装修基金（领后消失；与欢迎礼分开记账） */}
@@ -308,6 +309,8 @@ export function MuseFurnitureShop() {
           );
         })}
       </div>
+
+      <NoticeToast notice={notice?.msg ?? null} kind={notice?.kind} />
     </div>
   );
 }

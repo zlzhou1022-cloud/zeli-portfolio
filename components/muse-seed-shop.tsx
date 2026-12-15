@@ -1,9 +1,10 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { loadSave } from "@/lib/room";
 import { isOwnerMode } from "@/lib/owner";
+import { NoticeToast } from "@/components/notice-toast";
 import {
   RARITY_BADGE_CLASS,
   SPECIES,
@@ -26,6 +27,13 @@ export function MuseSeedShop() {
   const [stars, setStars] = useState(0);
   const [notice, setNotice] = useState("");
   const [now, setNow] = useState(0);
+  const noticeTimer = useRef<number | undefined>(undefined);
+
+  const flashErr = (msg: string) => {
+    setNotice(msg);
+    window.clearTimeout(noticeTimer.current);
+    noticeTimer.current = window.setTimeout(() => setNotice(""), 4200);
+  };
 
   const refresh = () => {
     setGarden(loadGarden());
@@ -47,7 +55,7 @@ export function MuseSeedShop() {
       refresh();
       setNotice("");
     } else {
-      setNotice(t("notEnough"));
+      flashErr(t("notEnough"));
     }
   };
 
@@ -58,7 +66,6 @@ export function MuseSeedShop() {
           ★ {isOwnerMode() ? "∞" : stars} <span className="text-stone-500 dark:text-stone-400 font-normal">{t("starsLabel")}</span>
         </span>
         <span className="text-sm text-stone-600 dark:text-stone-300">🌱 {t("harvestCount", { count: garden.totalHarvests })}</span>
-        {notice && <span className="text-sm text-rose-500">{notice}</span>}
       </div>
 
       <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
@@ -119,6 +126,8 @@ export function MuseSeedShop() {
       </div>
 
       <p className="text-xs text-stone-400 leading-relaxed">{t("shopNote")}</p>
+
+      <NoticeToast notice={notice || null} kind="err" />
     </div>
   );
 }
