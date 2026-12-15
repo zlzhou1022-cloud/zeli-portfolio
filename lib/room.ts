@@ -548,14 +548,16 @@ export const FURNITURE: Record<FurnitureId, FurnitureDef> = {
     interactive: false,
     duration: 0,
     intimacyXp: 0,
-    place: { cx: 66.5, bottom: 77, h: 29 },
+    // 摆放（站长 2026-12-15 选定方案C）：书架与书桌之间落地。原位置 cx66.5
+    // 正压花架与「室内花园」标签牌、盆底悬空；窗边方案会贴进窗台墙面，均弃。
+    place: { cx: 25, bottom: 78.5, h: 29 },
     layers: { alone: [`${R}/plant.webp`], withHer: [`${R}/plant.webp`] },
     layersByLevel: {
       2: { alone: [`${R}/plant-lv2.webp`], withHer: [`${R}/plant-lv2.webp`] },
       3: { alone: [`${R}/plant-lv3.webp`], withHer: [`${R}/plant-lv3.webp`] },
       4: { alone: [`${R}/plant-lv4.webp`], withHer: [`${R}/plant-lv4.webp`] },
     },
-    anchor: { x: 66.5, feet: 76.5 },
+    anchor: { x: 25, feet: 78 },
   },
 };
 
