@@ -11,6 +11,7 @@ import {
   type PoseName,
 } from "@/lib/outfit";
 import { isOwnerMode } from "@/lib/owner";
+import { NoticeToast } from "@/components/notice-toast";
 import {
   FURNITURE,
   FURNITURE_ORDER,
@@ -998,7 +999,6 @@ export function MuseRoom() {
             🛒 {t("buySnack")} · {SNACK_PRICE}★
           </button>
         </div>
-        {notice && <p className="text-sm text-amber-700 dark:text-amber-300">{notice}</p>}
       </div>
 
       {/* 本周小愿望（W5）：温柔的小约定，无惩罚无倒计时 */}
@@ -1214,6 +1214,8 @@ export function MuseRoom() {
           ))}
         </ul>
       </div>
+
+      <NoticeToast notice={notice} />
     </div>
   );
 }
