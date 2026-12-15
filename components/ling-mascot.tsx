@@ -213,6 +213,8 @@ export function LingMascot() {
   const suppressClickRef = useRef(0);
   const introShownRef = useRef(false);
   const lastPoolPickRef = useRef("");
+  // 首页相册推荐的点击轮换游标（null = 本次会话还没点过，首次点击从当日种子那本开始）
+  const homeAlbumIdxRef = useRef<number | null>(null);
   const reactionIdxRef = useRef(0);
   const reactionTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const leaveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -341,15 +343,12 @@ export function LingMascot() {
   const buildPool = (info: PageInfo): string[] | null => {
     switch (info.kind) {
       case "home": {
-        const guide = [...((tg.raw("home.guide") as string[]) ?? [])];
+        // 首页点击慕斯 = 依次介绍 9 本相册（站长 2026-12-15 改版：原先按 JST
+        // 日期种子每天只推一本，站长要求改成每次点击换一本）。顺序推进在
+        // toggleBubble 里做；这里只给池子。albumTips 缺失时回退 guide 指引句。
         const tips = tg.raw("home.albumTips") as string[];
-        if (Array.isArray(tips) && tips.length > 0) {
-          // 相册推荐句按 JST 日期种子轮换：同一天全站同一句，隔天换下一句，
-          // 不随刷新乱跳（原先写死在 guide 里的东北那句已移入此池）
-          const day = Math.floor((Date.now() + 9 * 3600_000) / 86400_000);
-          guide.splice(1, 0, tips[day % tips.length]);
-        }
-        return guide;
+        if (Array.isArray(tips) && tips.length > 0) return tips;
+        return [...((tg.raw("home.guide") as string[]) ?? [])];
       }
       case "games":
         return (tg.raw("games.guide") as string[]) ?? [];
@@ -667,9 +666,23 @@ export function LingMascot() {
     playReaction(pose);
     // 在有页面台词池的页面（首页/留言板=指引，相册/实验室/个人介绍=感想，
     // 相册详情=结合当前照片），优先说页面台词；其它页面用通用台词轮换。
-    const pool = buildPool(currentInfo());
+    const info = currentInfo();
+    const pool = buildPool(info);
     if (pool && pool.length > 0) {
-      setPageLine(pickFromPool(pool));
+      if (info.kind === "home") {
+        // 首页相册推荐按点击顺序轮换：每次打开气泡换下一本，9 本循环；
+        // 起点取当日 JST 种子那本，与旧版「每日一本」衔接。
+        if (homeAlbumIdxRef.current === null) {
+          const day = Math.floor((Date.now() + 9 * 3600_000) / 86400_000);
+          homeAlbumIdxRef.current = day % pool.length;
+        }
+        const idx = homeAlbumIdxRef.current % pool.length;
+        homeAlbumIdxRef.current = idx + 1;
+        lastPoolPickRef.current = pool[idx];
+        setPageLine(pool[idx]);
+      } else {
+        setPageLine(pickFromPool(pool));
+      }
     } else {
       setPageLine(null);
       setLineIdx((prev) => {
