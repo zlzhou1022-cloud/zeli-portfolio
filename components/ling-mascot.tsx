@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { usePathname, useRouter } from "next/navigation";
+import Link from "next/link";
 import { parsePage, pageKey, type PageInfo } from "@/lib/page-guide";
 import { getTripById } from "@/lib/travel-data";
 import {
@@ -155,6 +156,9 @@ function defaultPos() {
   return { x: v.x + v.w - w - (wide ? 32 : 20), y: v.y + v.h - h - (wide ? 32 : 20) };
 }
 
+// 气泡台词：纯文本，或带一段内嵌超链接（linkLabel 是 text 中要变成链接的词）
+type BubbleLine = { text: string; href?: string; linkLabel?: string };
+
 export function LingMascot() {
   const t = useTranslations("Mascot");
   const lines = (t.raw("lines") as string[]) ?? [];
@@ -173,7 +177,7 @@ export function LingMascot() {
   const [pos, setPos] = useState<{ x: number; y: number }>({ x: 20, y: 20 });
   const [bubbleOpen, setBubbleOpen] = useState(false);
   const [lineIdx, setLineIdx] = useState(0);
-  const [pageLine, setPageLine] = useState<string | null>(null);
+  const [pageLine, setPageLine] = useState<BubbleLine | null>(null);
   const [dragging, setDragging] = useState(false);
   const [sway, setSway] = useState(0);
   const [idlePose, setIdlePose] = useState<Pose>("look");
@@ -213,6 +217,8 @@ export function LingMascot() {
   const suppressClickRef = useRef(0);
   const introShownRef = useRef(false);
   const lastPoolPickRef = useRef("");
+  // 光影与足迹页相册介绍的轮换游标（null = 本次会话还没点过，首次从当日种子那本开始）
+  const travelsAlbumIdxRef = useRef<number | null>(null);
   const reactionIdxRef = useRef(0);
   const reactionTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const leaveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -338,31 +344,47 @@ export function LingMascot() {
     }
   };
 
-  const buildPool = (info: PageInfo): string[] | null => {
+  const buildPool = (info: PageInfo): BubbleLine[] | null => {
+    const plain = (arr: string[] | undefined): BubbleLine[] =>
+      (arr ?? []).map((text) => ({ text }));
     switch (info.kind) {
       case "home": {
         // 首页点击台词三选一等概率（站长 2026-12-15 定版）：2 句导航指引
-        // 各 1/3，1 句相册介绍 1/3——相册那句每次从 9 本里随机抽一本。
-        // 抽取在每次打开气泡调用 buildPool 时发生，所以每点一次重抽。
-        const guide = [...((tg.raw("home.guide") as string[]) ?? [])];
-        const tips = tg.raw("home.albumTips") as string[];
-        if (Array.isArray(tips) && tips.length > 0) {
-          guide.push(tips[Math.floor(Math.random() * tips.length)]);
+        // 各 1/3，1 句相册邀请 1/3——「旅行相册」是超链接直达光影与足迹页。
+        // 逐本相册介绍不在首页说，移到光影与足迹页轮换。
+        const pool = plain(tg.raw("home.guide") as string[]);
+        const invite = tg.raw("home.travelsInvite") as
+          | { text: string; linkLabel: string }
+          | undefined;
+        if (invite?.text) {
+          pool.push({ ...invite, href: `/${locale}/travels` });
         }
-        return guide;
+        return pool;
+      }
+      case "travels": {
+        // 光影与足迹页：9 本相册介绍依次轮换（顺序推进在 toggleBubble 里），
+        // 每句的相册名是超链接直达那本相册。
+        const tips = tg.raw("albumTips") as
+          | { text: string; linkLabel: string; tripId: string }[]
+          | undefined;
+        if (!Array.isArray(tips) || tips.length === 0) return null;
+        return tips.map((tip) => ({
+          text: tip.text,
+          linkLabel: tip.linkLabel,
+          href: `/${locale}/travels/${tip.tripId}`,
+        }));
       }
       case "games":
-        return (tg.raw("games.guide") as string[]) ?? [];
+        return plain(tg.raw("games.guide") as string[]);
       case "room":
-        return (tg.raw("room.guide") as string[]) ?? [];
+        return plain(tg.raw("room.guide") as string[]);
       case "garden":
-        return (tg.raw("garden.guide") as string[]) ?? [];
+        return plain(tg.raw("garden.guide") as string[]);
       case "guestbook":
-        return (tg.raw("guestbook.guide") as string[]) ?? [];
+        return plain(tg.raw("guestbook.guide") as string[]);
       case "profile":
       case "lab":
-      case "travels":
-        return (tg.raw(`${info.kind}.feel`) as string[]) ?? [];
+        return plain(tg.raw(`${info.kind}.feel`) as string[]);
       case "trip": {
         const title = info.tripId ? tripTitle(info.tripId) : null;
         if (!title || !info.tripId) return null;
@@ -373,20 +395,20 @@ export function LingMascot() {
             pool.push(tpl.replace("{caption}", caption));
           }
         }
-        return pool;
+        return plain(pool);
       }
       default:
         return null;
     }
   };
 
-  const pickFromPool = (pool: string[]): string => {
+  const pickFromPool = (pool: BubbleLine[]): BubbleLine => {
     let pick = pool[Math.floor(Math.random() * pool.length)];
     let guard = 0;
-    while (pool.length > 1 && pick === lastPoolPickRef.current && guard++ < 6) {
+    while (pool.length > 1 && pick.text === lastPoolPickRef.current && guard++ < 6) {
       pick = pool[Math.floor(Math.random() * pool.length)];
     }
-    lastPoolPickRef.current = pick;
+    lastPoolPickRef.current = pick.text;
     return pick;
   };
 
@@ -582,7 +604,7 @@ export function LingMascot() {
       // 第一句招呼按时段变（早上好/中午好/…/深夜版），无配置时回退固定台词第一句
       const inviteLine = pickTimedInvite(t.raw("timeGreetings"));
       if (inviteLine) {
-        setPageLine(inviteLine);
+        setPageLine({ text: inviteLine });
       } else {
         setLineIdx(0);
         setPageLine(null);
@@ -628,7 +650,7 @@ export function LingMascot() {
         /* 忽略 */
       }
       touch();
-      setPageLine(text);
+      setPageLine({ text });
       setBubbleOpen(true);
       playReaction("wave");
     }, 900);
@@ -671,11 +693,22 @@ export function LingMascot() {
     const pool = buildPool(info);
     if (pool && pool.length > 0) {
       if (info.kind === "home") {
-        // 首页三句等概率随机（2 指引 + 1 相册介绍），不做防重复——
+        // 首页三句等概率随机（2 指引 + 1 相册邀请），不做防重复——
         // 防重复会把每句的 1/3 概率抽歪（站长 2026-12-15 定版）。
         const pick = pool[Math.floor(Math.random() * pool.length)];
-        lastPoolPickRef.current = pick;
+        lastPoolPickRef.current = pick.text;
         setPageLine(pick);
+      } else if (info.kind === "travels") {
+        // 光影与足迹页相册介绍按点击顺序轮换，9 本循环；起点取当日
+        // JST 种子那本，不会每次都从东北开始。
+        if (travelsAlbumIdxRef.current === null) {
+          const day = Math.floor((Date.now() + 9 * 3600_000) / 86400_000);
+          travelsAlbumIdxRef.current = day % pool.length;
+        }
+        const idx = travelsAlbumIdxRef.current % pool.length;
+        travelsAlbumIdxRef.current = idx + 1;
+        lastPoolPickRef.current = pool[idx].text;
+        setPageLine(pool[idx]);
       } else {
         setPageLine(pickFromPool(pool));
       }
@@ -689,6 +722,31 @@ export function LingMascot() {
       });
     }
     setBubbleOpen(true);
+  };
+
+  // 气泡正文：台词带 href 时把 linkLabel 那段渲染成内嵌超链接
+  const renderBubbleText = () => {
+    if (!pageLine) return lines[lineIdx] ?? lines[0] ?? "";
+    const { text, href, linkLabel } = pageLine;
+    if (!href || !linkLabel) return text;
+    const at = text.indexOf(linkLabel);
+    if (at < 0) return text;
+    return (
+      <>
+        {text.slice(0, at)}
+        <Link
+          href={href}
+          onClick={() => {
+            setBubbleOpen(false);
+            setToastLine(null);
+          }}
+          className="underline underline-offset-2 decoration-sky-400 text-sky-700 dark:text-sky-300 hover:text-sky-900 dark:hover:text-sky-100 transition-colors"
+        >
+          {linkLabel}
+        </Link>
+        {text.slice(at + linkLabel.length)}
+      </>
+    );
   };
 
   const openChat = () => {
@@ -961,7 +1019,7 @@ export function LingMascot() {
           >
             <>
                 <p className="text-sm leading-relaxed text-stone-800 dark:text-stone-100">
-                  {toastLine ?? pageLine ?? lines[lineIdx] ?? lines[0] ?? ""}
+                  {toastLine ?? renderBubbleText()}
                 </p>
                 <div className="mt-3 flex items-center gap-2 flex-wrap">
                   <button
