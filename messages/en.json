@@ -562,18 +562,58 @@
         "The cards above lead to his profile, the lab, the travel albums, and the games corner; the guestbook card is down there too.",
         "Tap me and choose “Ask Mousse” to ask me directly; I'll help you find any page."
       ],
-      "albumTips": [
-        "Not sure where to start? Try the Tohoku album — February snow festivals and Morioka's cold noodles.",
-        "The Kyushu album has the Jigoku hot springs, Sakurajima, and a road of light.",
-        "Shikoku's album: Kotohira-gu shrine, the sand painting, and Dogo Onsen — a slow, lovely one.",
-        "The Fukushima album quietly documents the memorial museum and the disaster remains. It stays with you.",
-        "The autumn collection gathers fall colours from Lake Ashi, Showa Memorial Park, and Hitachi Seaside Park.",
-        "The Kawagoe Festival album is all night scenes: floats, lanterns, and fox-mask dancers.",
-        "The Chugoku album runs from Lake Shinji's rabbits to Izumo Taisha and the Tottori sand dunes.",
-        "Hokuriku has the Echizen Great Buddha, Shirakawa-go's thatched roofs, and the train along the Amaharashi Coast.",
-        "Chubu's album: Nagoya Castle, Ise Jingu, and Shirahige Shrine's torii standing in Lake Biwa."
-      ]
+      "travelsInvite": {
+        "text": "Not sure where to start? Browse the travel albums — nine albums tracing his trips through all 47 prefectures.",
+        "linkLabel": "travel albums"
+      }
     },
+    "albumTips": [
+      {
+        "text": "Not sure where to start? Try the Tohoku album — February snow festivals and Morioka's cold noodles.",
+        "linkLabel": "Tohoku album",
+        "tripId": "tohoku-feb-2026"
+      },
+      {
+        "text": "The Kyushu album has the Jigoku hot springs, Sakurajima, and a road of light.",
+        "linkLabel": "Kyushu album",
+        "tripId": "kyushu-may-2026"
+      },
+      {
+        "text": "Shikoku's album: Kotohira-gu shrine, the sand painting, and Dogo Onsen — a slow, lovely one.",
+        "linkLabel": "Shikoku's album",
+        "tripId": "shikoku-jan-2026"
+      },
+      {
+        "text": "The Fukushima album quietly documents the memorial museum and the disaster remains. It stays with you.",
+        "linkLabel": "Fukushima album",
+        "tripId": "fukushima-jul-2026"
+      },
+      {
+        "text": "The autumn collection gathers fall colours from Lake Ashi, Showa Memorial Park, and Hitachi Seaside Park.",
+        "linkLabel": "autumn collection",
+        "tripId": "autumn-dec-2025"
+      },
+      {
+        "text": "The Kawagoe Festival album is all night scenes: floats, lanterns, and fox-mask dancers.",
+        "linkLabel": "Kawagoe Festival album",
+        "tripId": "kawagoe-oct-2025"
+      },
+      {
+        "text": "The Chugoku album runs from Lake Shinji's rabbits to Izumo Taisha and the Tottori sand dunes.",
+        "linkLabel": "Chugoku album",
+        "tripId": "chugoku-jul-2025"
+      },
+      {
+        "text": "Hokuriku has the Echizen Great Buddha, Shirakawa-go's thatched roofs, and the train along the Amaharashi Coast.",
+        "linkLabel": "Hokuriku",
+        "tripId": "hokuriku-may-2025"
+      },
+      {
+        "text": "Chubu's album: Nagoya Castle, Ise Jingu, and Shirahige Shrine's torii standing in Lake Biwa.",
+        "linkLabel": "Chubu's album",
+        "tripId": "chubu-mar-2025"
+      }
+    ],
     "profile": {
       "intro": "This page is Zeli's profile — his education and career history, all in one place.",
       "feel": [
@@ -591,12 +631,7 @@
       ]
     },
     "travels": {
-      "intro": "The travel albums. Zeli has visited all 47 prefectures of Japan, and these were shot on his Fujifilm X-S20.",
-      "feel": [
-        "I've been through every album many times; each has its own charm.",
-        "Every place in these photos is somewhere he actually went — all 47 prefectures.",
-        "Open any album and take your time; each photo comes with a caption."
-      ]
+      "intro": "The travel albums. Zeli has visited all 47 prefectures of Japan, and these were shot on his Fujifilm X-S20."
     },
     "trip": {
       "intro": "This album is “{title}” — {count} photos. Pick a number on the left to flip through; I'll keep you company.",
